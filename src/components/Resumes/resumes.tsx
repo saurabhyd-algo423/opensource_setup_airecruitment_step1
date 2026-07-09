@@ -1,0 +1,786 @@
+import React, { useState, useEffect } from "react";
+import "../Style/jd.scss";
+import { FaTrash, FaSearch } from "react-icons/fa";
+import Navbar from "../Navbar/Navbar";
+import PdfModal from "../Modals/Pdfmodal";
+import { toast } from "react-toastify";
+import { useRef } from "react";
+import { useNavigate } from "react-router-dom";
+
+interface Resume {
+  id: string;
+  name: string;
+  file: string;
+  jd_id: string;
+  originalFile: string;
+}
+
+interface JD {
+  id: string;
+  filename: string;
+}
+
+
+const Resumes: React.FC = () => {
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
+const [filterSearch, setFilterSearch] = useState("");
+  const [jdSearch, setJdSearch] = useState("");
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [animate, setAnimate] = useState(false);
+  const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [fetchLoading, setFetchLoading] = useState<boolean>(true);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteProgress, setDeleteProgress] = useState(0);
+const [showUploadDropdown, setShowUploadDropdown] = useState(false);
+const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [totalFiles, setTotalFiles] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+
+  const [jds, setJds] = useState<JD[]>([]);
+const [filterJd, setFilterJd] = useState<string>("");   // for filtering
+const [uploadJd, setUploadJd] = useState<string>(""); 
+const navigate = useNavigate();
+
+  const [progressData, setProgressData] = useState<
+    Record<string, {
+      filename: string;
+      progress: number;
+      stage: string;
+      error: string | null;
+    }>
+  >({});
+
+  const itemsPerPage = 14;
+
+
+   const handleSessionExpired = () => {
+    localStorage.removeItem("token");
+  
+    toast.error("Session expired. Please login again.");
+  
+    setTimeout(() => {
+      navigate("/");
+    }, 1500); // give toast time to show
+  };
+
+  useEffect(() => {
+  const fetchJDs = async () => {
+    const token = localStorage.getItem("token");
+
+    try {
+      const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+       if (res.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+      if (!res.ok) throw new Error(data.detail);
+
+      setJds(data.jds);
+      console.log(data.jds);
+
+      // Set first JD as default filter
+      if (data.jds.length > 0) {
+        setFilterJd(data.jds[0].id);
+      }
+
+    } catch (err:any) {
+      if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  }
+    }
+  };
+
+  fetchJDs();
+}, []);
+
+useEffect(() => {
+  const progressValues = Object.values(progressData);
+
+  const allDone =
+    progressValues.length > 0 &&
+    progressValues.every(
+      (f) => f.stage === "completed" || f.stage === "failed"
+    );
+
+  if (allDone) {
+    // ⏱ keep progress bar visible for 3 sec
+    const timer = setTimeout(() => {
+      setShowProgressModal(true);
+
+      // optional: refresh page
+       
+    }, 5000);
+ setShowProgressModal(false)
+    window.location.reload();
+    return () => clearTimeout(timer); // cleanup
+  }
+}, [progressData]);
+
+  /* ---------------- FETCH RESUMES ---------------- */
+  useEffect(() => {
+  const fetchResumesByJd = async () => {
+    if (!filterJd) return;
+
+    const token = localStorage.getItem("token");
+
+    setFetchLoading(true);
+
+    try {
+      const response = await fetch(
+        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
+resumes/by-jd/${filterJd}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+         
+       if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    } 
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to fetch resumes");
+      }
+
+      const formattedResumes: Resume[] = data.resumes.map((item: any) => ({
+        id: item.id,
+        name:
+          item.metadata?.candidate_name ||
+          item.metadata?.name ||
+          item.filename,
+        file: item.file_url,
+        jd_id: item.jd_id,
+        originalFile: item.metadata?.source_file || "",
+      }));
+
+      setResumes(formattedResumes);
+
+    } catch (err:any) {
+      if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+      setResumes([]); // reset if error
+      }
+    } finally {
+      setFetchLoading(false);
+    }
+  };
+
+  fetchResumesByJd();
+}, [filterJd]); // DEPENDS ON JD
+
+
+const getFileType = (url: string, originalFile: string) => {
+  const cleanUrl = url.split("?")[0].toLowerCase();
+
+  if (cleanUrl.endsWith(".pdf")) return "pdf";
+  if (cleanUrl.endsWith(".doc") || cleanUrl.endsWith(".docx")) return "doc";
+
+  if (originalFile) {
+    const name = originalFile.toLowerCase();
+    if (name.endsWith(".pdf")) return "pdf";
+    if (name.endsWith(".doc") || name.endsWith(".docx")) return "doc";
+  }
+
+  return "unknown";
+};
+
+
+  useEffect(() => {
+    if (totalFiles > 0 && completedCount === totalFiles) {
+      // alert(`All ${totalFiles} Resumes Uploaded Successfully`);
+      setShowProgressModal(false);
+    }
+  }, [completedCount, totalFiles]);
+
+
+  const filteredFilterJds = jds.filter((jd) =>
+  jd.filename.toLowerCase().includes(filterSearch.toLowerCase())
+);
+
+  const filteredJds = jds.filter((jd) =>
+  jd.filename.toLowerCase().includes(jdSearch.toLowerCase())
+);
+  /* ---------------- FILTER + PAGINATION ---------------- */
+ const filteredResumes = resumes.filter((resume) =>
+  resume.name.toLowerCase().includes(search.toLowerCase())
+);
+
+  const totalPages = Math.ceil(filteredResumes.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentResumes = filteredResumes.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
+
+  const changePage = (page: number) => {
+    if (page === currentPage || page < 1 || page > totalPages) return;
+
+    setAnimate(true);
+    setTimeout(() => {
+      setCurrentPage(page);
+      setAnimate(false);
+    }, 300);
+  };
+
+  /* ---------------- WEBSOCKET ---------------- */
+  const connectWebSocket = (taskId: string) => {
+    const ws = new WebSocket(`wss://https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      setProgressData((prev) => ({
+        ...prev,
+        [data.file_id]: data,
+      }));
+
+      if (data.stage === "completed" || data.stage === "failed") {
+        setCompletedCount((prev) => {
+          const newCount = prev + 1;
+          return newCount;
+        });
+      }
+
+     if (data.stage === "completed" && data.jd_id === filterJd) {
+  setResumes((prev) => [
+    {
+      id: data.resume_id,
+      name: data.filename,
+      file: "",
+      jd_id: data.jd_id,
+      originalFile: "",
+    },
+    ...prev,
+  ]);
+}
+    };
+
+    ws.onerror = () => {
+      toast.error("WebSocket error occurred");
+      setShowProgressModal(false);
+    };
+  };
+
+
+const deleteResumeAPI = async (resumeId: string, token: string) => {
+  const response = await fetch(`https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
+resume/${resumeId}`, {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+   if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+  if (!response.ok) {
+    throw new Error('Failed to delete resume');
+  }
+
+  return await response.json();
+};
+
+   const handleDelete = async (id: string, e: React.MouseEvent) => {
+  e.stopPropagation();
+
+  if (!window.confirm("Are you sure you want to delete this resume?")) {
+    return;
+  }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+  setDeletingId(id);
+  setDeleteProgress(20);
+
+  try {
+    setDeleteProgress(50);
+
+    await deleteResumeAPI(id, token);
+
+    setDeleteProgress(100);
+
+    setTimeout(() => {
+      setResumes((prev) => prev.filter((resume) => resume.id !== id));
+      setDeletingId(null);
+      setDeleteProgress(0);
+    }, 400);
+
+  } catch (err: any) {
+   if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+    setDeletingId(null);
+    setDeleteProgress(0);
+   }
+  }
+};
+
+
+  const handleDeleteAll = async () => {
+    if (resumes.length === 0) return;
+
+    if (!window.confirm(`Are you sure you want to delete all ${resumes.length} resumes? This action cannot be undone.`)) {
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+
+   if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+ 
+    setDeletingId("-2");
+  setDeleteProgress(20);
+    
+
+    try {
+       setDeleteProgress(50);
+      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes", {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      const data = await response.json();
+
+       if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Failed to delete resumes');
+      }
+
+       setDeleteProgress(100);
+
+    setTimeout(() => {
+      setResumes([]);
+      setDeletingId(null);
+      setDeleteProgress(0);
+    }, 400);
+      
+      // toast.error(data.message || 'All resumes deleted successfully');
+    } catch (err: any) {
+      if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+      setDeletingId(null);
+    setDeleteProgress(0);
+    } 
+  }
+  };
+
+useEffect(() => {
+  const handleClickOutside = (e: any) => {
+    if (
+      !e.target.closest(".upload-wrapper") &&
+      !e.target.closest(".filter-wrapper")
+    ) {
+      setShowUploadDropdown(false);
+      setShowFilterDropdown(false);
+    }
+  };
+
+  document.addEventListener("click", handleClickOutside);
+  return () => document.removeEventListener("click", handleClickOutside);
+}, []);
+ useEffect(() => {
+  const handleClickOutside = (e: any) => {
+    if (!e.target.closest(".upload-wrapper")) {
+      setShowUploadDropdown(false);
+    }
+  };
+
+  document.addEventListener("click", handleClickOutside);
+  return () => document.removeEventListener("click", handleClickOutside);
+}, []);
+
+  /* ---------------- UPLOAD ---------------- */
+const handleUpload = async (
+  e: React.ChangeEvent<HTMLInputElement>,
+  jdId: string
+) => {
+  // Validate JD
+  if (!jdId) {
+    toast.error("Please select a JD for upload");
+    return;
+  }
+
+  // Get selected files
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
+
+  // Validate only PDFs (extra safety)
+  // const invalidFiles = files.filter(
+  //   (file) => file.type !== "application/pdf"
+  // );
+
+  // if (invalidFiles.length > 0) {
+  //   toast.error(
+  //     `Only PDF files allowed: ${invalidFiles
+  //       .map((f) => f.name)
+  //       .join(", ")}`
+  //   );
+  //   e.target.value = ""; // reset input
+  //   return;
+  // }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+  // Prepare form data
+  const formData = new FormData();
+  files.forEach((file) => formData.append("files", file));
+
+  // Reset progress state
+  setTotalFiles(files.length);
+  setCompletedCount(0);
+  setProgressData({});
+  setShowProgressModal(true);
+
+  try {
+    // Correct API (query param jd_id)
+    const response = await fetch(
+      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
+upload-resumes?jd_id=${jdId}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      }
+    );
+
+    const data = await response.json();
+
+     if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Upload failed");
+    }
+
+    // Start websocket tracking
+    if (data.task_id) {
+      connectWebSocket(data.task_id);
+    }
+
+    // Optional success message
+    // toast.success(`Uploading ${files.length} resume(s)...`);
+
+  } catch (err: any) {
+    if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+    setShowProgressModal(false);
+    }
+  } finally {
+    // IMPORTANT: reset file input (allows re-upload of same file)
+    e.target.value = "";
+  }
+};
+
+  /* ---------------- OVERALL PROGRESS ---------------- */
+  const progressValues = Object.values(progressData);
+
+const overallProgress =
+  progressValues.length === 0
+    ? 0
+    : Math.round(
+        progressValues.reduce((acc, file) => acc + file.progress, 0) /
+        progressValues.length
+      );
+
+  return (
+    <div className="upload-page">
+      <Navbar />
+
+
+      {/* Search + Upload */}
+      <div className="top-actions">
+        <div className="left-actions">
+           <div className="filter-wrapper">
+  <button
+    className="filter-btn"
+    onClick={() => setShowFilterDropdown((prev) => !prev)}
+  >
+    {jds.find((jd) => jd.id === filterJd)?.filename || "Filter JD"}
+  </button>
+
+  {showFilterDropdown && (
+    <div className="upload-dropdown">
+      
+      {/* 🔍 Search */}
+      <div className="dropdown-search">
+        <input
+          type="text"
+          placeholder="Search JD..."
+          value={filterSearch}
+          onChange={(e) => setFilterSearch(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+
+      {/* 📄 List */}
+      {filteredFilterJds.length === 0 ? (
+        <div className="no-jd">No JD found</div>
+      ) : (
+        filteredFilterJds.map((jd) => (
+          <div
+            key={jd.id}
+            className={`dropdown-item ${
+              filterJd === jd.id ? "active" : ""
+            }`}
+            onClick={() => {
+              setFilterJd(jd.id);
+              setShowFilterDropdown(false);
+              setFilterSearch("");
+              setCurrentPage(1);
+            }}
+          >
+            {jd.filename}
+          </div>
+        ))
+      )}
+    </div>
+  )}
+</div>
+        <div className="search-box">
+          <input
+            type="text"
+            placeholder="Enter name to search resume"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+          />
+          <FaSearch />
+        </div>
+</div>
+
+<div className="right-actions">
+
+
+
+ 
+    <div className="upload-wrapper">
+  <button
+    className="upload-btn"
+    onClick={() => setShowUploadDropdown((prev) => !prev)}
+  >
+    Upload Resume
+  </button>
+
+  {showUploadDropdown && (
+  <div className="upload-dropdown">
+    
+    {/* 🔍 Search input */}
+    <div className="dropdown-search">
+      <input
+        type="text"
+        placeholder="Search JD..."
+        value={jdSearch}
+        onChange={(e) => setJdSearch(e.target.value)}
+        onClick={(e) => e.stopPropagation()} // prevent close
+      />
+    </div>
+
+    {/* 📄 JD List */}
+    {filteredJds.length === 0 ? (
+      <div className="no-jd">No JD found</div>
+    ) : (
+      filteredJds.map((jd) => (
+        <div
+          key={jd.id}
+          className={`dropdown-item ${
+            uploadJd === jd.id ? "active" : ""
+          }`}
+          onClick={() => {
+            setUploadJd(jd.id);
+            setShowUploadDropdown(false);
+            setJdSearch(""); // reset search
+
+            setTimeout(() => {
+              fileInputRef.current?.click();
+            }, 100);
+          }}
+        >
+          {jd.filename}
+        </div>
+      ))
+    )}
+  </div>
+)}
+  <input
+    type="file"
+    ref={fileInputRef}
+    hidden
+    multiple
+    accept=".pdf,.zip,.docx,.doc"
+    onChange={(e) => handleUpload(e, uploadJd)}
+  />
+</div>
+
+        <button
+          className="delete-all-btn"
+          onClick={handleDeleteAll}
+          disabled={resumes.length === 0 || fetchLoading}
+        >
+          Delete All Resumes
+        </button>
+      </div>
+</div>
+      {/* Resume Grid */}
+      {fetchLoading ? (
+        <div className="loader-container">
+          <div className="loader"></div>
+          <p>Loading resumes...</p>
+        </div>
+      ) : filteredResumes.length === 0 ? (
+        <div className="no-resumes">No Resumes Found</div>
+      ) : (
+        <div className={`resume-grid ${animate ? "fade-out" : "fade-in"}`}>
+          {currentResumes.map((resume) => (
+            <div
+              className="resume-card"
+              key={resume.id}
+              onClick={() => {
+                const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+      resume.file
+    )}&embedded=true`;
+
+    setSelectedPdf(viewerUrl);
+              }}
+            >
+              <div className="pdf-card">
+                <FaTrash
+                  className={`delete-icon ${deletingId === resume.id ? 'deleting' : ''}`}
+                  onClick={(e) => handleDelete(resume.id, e)}
+                />
+                
+                    <div className="pdf-icon">📄</div>
+
+              <div className="file-icon">
+  {getFileType(resume.file, resume.originalFile) === "doc" ? (
+    <div className="doc-icon">W</div>
+  ) : (
+    <div className="pdf-strip">PDF</div>
+  )}
+</div>
+              </div>
+              <div className="resume-name">{resume.name}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            disabled={currentPage === 1}
+            onClick={() => changePage(currentPage - 1)}
+          >
+            {"<"}
+          </button>
+
+          {Array.from({ length: totalPages }, (_, index) => (
+            <button
+              key={index}
+              className={currentPage === index + 1 ? "active" : ""}
+              onClick={() => changePage(index + 1)}
+            >
+              {index + 1}
+            </button>
+          ))}
+
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => changePage(currentPage + 1)}
+          >
+            {">"}
+          </button>
+        </div>
+      )}
+
+      {/* SINGLE PROGRESS BAR */}
+      {showProgressModal && (
+        <div className="progress-popup">
+          <h3>Uploading {totalFiles} Resume(s)</h3>
+
+          <div style={{ marginBottom: "10px" }}>
+            {overallProgress}% Completed
+          </div>
+
+          <div className="progress-bar">
+            <div
+              className="progress-fill"
+              style={{ width: `${overallProgress}%` }}
+            />
+          </div>
+        </div>
+      )}
+      
+   {deletingId && (
+  <div className="delete-progress-popup">
+    <h4>Deleting Resume(s)...</h4>
+    <div className="delete-percent">{deleteProgress}%</div>
+
+    <div className="delete-progress-bar">
+      <div
+        className="delete-progress-fill"
+        style={{ width: `${deleteProgress}%` }}
+      />
+    </div>
+
+    
+  </div>
+)}
+
+      {/* PDF Modal */}
+      <PdfModal  
+        pdfUrl={selectedPdf}
+        onClose={() => setSelectedPdf(null)}
+      />
+    </div>
+  );
+};
+
+export default Resumes;

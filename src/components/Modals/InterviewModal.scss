@@ -1,0 +1,54 @@
+
+$primary: #2563eb;
+$primary-dark: #1e40af;
+$bg-start: #2563eb;
+$bg-end: #1e3a8a;
+$input-bg: #f1f5f9;
+$back-bg: #e3ebf3;
+$text-dark: #1e3a8a;
+$error-color: #dc2626;
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.modal-box {
+  background: #fff;
+  padding: 20px;
+  border-radius: 10px;
+  width: 350px;
+}
+
+.modal-box input {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.submit-btn {
+  background: $bg-start;
+  color: white;
+}
+
+.submit-btn:hover{
+    background-color: $primary-dark;
+}
+
+.cancel-btn {
+  background: gray;
+  color: white;
+}

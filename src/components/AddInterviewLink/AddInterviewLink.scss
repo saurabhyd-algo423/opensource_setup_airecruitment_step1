@@ -1,0 +1,23 @@
+/* Main container covering full viewport */
+.add-interview-page {
+  width: 100vw;
+  min-height: 100vh;
+  background: #e9eef5; // light background for overall page
+}
+
+/* Centers the button horizontally and adds spacing from top */
+.add-interview-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 100px; // pushes content below navbar
+}
+
+/* Styling for "Add interview link" button */
+.add-link-btn {
+  background: #2f5fd0; // primary blue color
+  color: white;
+  border: none;
+  padding: 10px 22px; // spacing inside button
+  border-radius: 6px; // rounded corners
+  cursor: pointer; // pointer cursor on hover
+}

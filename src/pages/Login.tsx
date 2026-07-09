@@ -1,0 +1,107 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { FaUser, FaLock } from "react-icons/fa";
+import logo from "../assets/algologo.png";
+import "./Login.scss";
+import { toast } from "react-toastify";
+
+
+const Login = () => {
+  const navigate = useNavigate();
+
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [error, setError] = useState<string>("");
+  const [loading, setLoading] =useState<boolean>(false);
+
+  const handleLogin = async(e: React.FormEvent) => {
+    e.preventDefault();
+
+    // validation
+    if (!email || !password) {
+      setError("Please fill all fields");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+
+    try {
+      console.log("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/login");
+      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: email, // API expects username
+          password: password,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Invalid credentials");
+      }
+
+      const data = await response.json();
+
+      // Save JWT token
+      localStorage.setItem("token", data.access_token);
+      localStorage.setItem("token_type", data.token_type);
+
+      toast.success("Login successful");
+
+      // redirect
+      navigate("/dashboard");
+
+    } catch (err: any) {
+      setError(err.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+  <div className="login-container">
+    <div className="login-card">
+        <img
+    src={logo}
+    alt="Company Logo"
+    className="logo"
+  />
+      <h2>AI-Based Recruiting</h2>
+
+      {error && <p className="error">{error}</p>}
+
+      <form onSubmit={handleLogin} >
+        {/* Email */}
+        <div className="input-group">
+          <FaUser className="icon" />
+          <input
+            type="text"
+            placeholder="Enter Username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        {/* Password */}
+        <div className="input-group">
+          <FaLock className="icon" />
+          <input
+            type="password"
+            placeholder="Enter Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+
+        <button type="submit" disabled={loading}>{loading ? "Logging in..." : "Login"}</button>
+      </form>
+    </div>
+  </div>
+);
+
+};
+
+export default Login;

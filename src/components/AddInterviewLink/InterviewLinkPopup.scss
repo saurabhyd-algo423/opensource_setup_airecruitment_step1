@@ -1,0 +1,54 @@
+/* Overlay that covers entire screen when popup is active */
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.25); // semi-transparent dark background
+
+  display: flex;
+  justify-content: center;
+  align-items: center; // centers popup vertically and horizontally
+}
+
+/* Main popup container */
+.popup-box {
+  background: #f4f6f9; // light background for popup
+  padding: 30px; // inner spacing
+  border-radius: 8px; // rounded corners
+  width: 350px; // fixed width
+  display: flex;
+  flex-direction: column;
+  gap: 15px; // spacing between elements
+  position: relative; // required for positioning close button
+}
+
+/* Input field for Teams or interview link */
+.teams-input {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc; // subtle border
+  text-align: center; // center text inside input
+}
+
+/* Submit button styling */
+.submit-btn {
+  background: #2f5fd0; // primary blue color
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer; // pointer on hover
+}
+
+/* Close (X) button in top-right corner */
+.close-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}

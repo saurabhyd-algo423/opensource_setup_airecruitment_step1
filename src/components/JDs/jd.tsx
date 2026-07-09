@@ -1,0 +1,613 @@
+import React, { useState, useEffect } from "react";
+import "../Style/jd.scss";
+import { FaSearch, FaTrash } from "react-icons/fa";
+import Navbar from "../Navbar/Navbar";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+
+
+interface JD {
+  id: string;
+  name: string;
+  file: string;
+}
+
+const Jd: React.FC = () => {
+  const navigate = useNavigate();
+  const [showUploadModal, setShowUploadModal] = useState(false);
+const [comment, setComment] = useState("");
+  const [jds, setJds] = useState<JD[]>([]);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [animate, setAnimate] = useState(false);
+  const [fetchLoading, setFetchLoading] = useState<boolean>(true);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+  const [totalFiles, setTotalFiles] = useState(0);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteProgress, setDeleteProgress] = useState(0);
+
+  const [progressData, setProgressData] = useState<
+    Record<string, {
+      filename: string;
+      progress: number;
+      stage: string;
+      error: string | null;
+    }>
+  >({});
+
+  const itemsPerPage = 14;
+  // const getAuthToken = () => {
+  //   return localStorage.getItem('token') || '';
+  // };
+
+
+
+  useEffect(() => {
+    if (totalFiles > 0 && completedCount === totalFiles) {
+      // alert(`All ${totalFiles} JDs Uploaded Successfully`);
+      setShowProgressModal(false);
+    }
+  }, [completedCount, totalFiles]);
+
+ const handleSessionExpired = () => {
+  localStorage.removeItem("token");
+
+  toast.error("Session expired. Please login again.");
+
+  setTimeout(() => {
+    navigate("/");
+  }, 1500); // give toast time to show
+};
+
+  
+  /* ---------------- FETCH RESUMES ---------------- */
+  useEffect(() => {
+    const fetchResumes = async () => {
+      const token = localStorage.getItem("token");
+
+       if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+      setFetchLoading(true);
+
+      try {
+        const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+
+         if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Failed to fetch Jd's");
+        }
+
+        const formattedJds: JD[] = data.jds.map((item: any) => ({
+          id: item.id,
+          name: item.metadata?.name || item.filename,
+          file: item.file_url,
+        }));
+
+        setJds(formattedJds);
+      } catch (err:any) {
+        if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  }
+      } finally {
+        setFetchLoading(false);
+      }
+    };
+
+    fetchResumes();
+  }, []);
+
+
+  const deleteJdAPI = async (jdId: string, token: string) => {
+
+    const response = await fetch(`https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
+jd/${jdId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to delete job description');
+    }
+
+    return await response.json();
+  };
+
+  const handleDelete = async (id: string) => {
+    console.log("Attempting to delete JD:", id);
+
+    if (!window.confirm("Are you sure you want to delete this JD?")) {
+      console.log("Delete cancelled by user");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    console.log("Token for delete:", token ? "Found" : "Missing");
+
+     if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+    setDeletingId(id);
+    setDeleteProgress(20);
+    setIsDeleting(id);
+
+    try {
+      setDeleteProgress(50);
+
+      console.log("Calling DELETE API for JD:", id);
+
+      await deleteJdAPI(id, token);
+
+      setDeleteProgress(100);
+
+      setJds((prev) => prev.filter((jd) => jd.id !== id));
+
+      console.log("JD deleted successfully");
+
+      // small delay so user sees 100%
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+    } catch (err: any) {
+      if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  }
+    } finally {
+      setDeletingId(null);
+      setIsDeleting(null);
+      setDeleteProgress(0);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    console.log(" Attempting to delete all JDs. Current count:", jds.length);
+
+    if (jds.length === 0) {
+      console.log(" No JDs to delete");
+      return;
+    }
+
+    if (!window.confirm(`Are you sure you want to delete all ${jds.length} job descriptions? This action cannot be undone.`)) {
+      console.log(" Delete all cancelled by user");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    console.log(" Token for delete all:", token ? "Found" : "Missing");
+
+     if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+    // setFetchLoading(true);
+    setDeletingId("-2");
+    setDeleteProgress(20);
+
+    try {
+      setDeleteProgress(50);
+      console.log(" Calling DELETE ALL API");
+      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      console.log(" Delete all response status:", response.status);
+
+      const data = await response.json();
+      console.log(" Delete all response data:", data);
+
+       if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+      if (!response.ok) {
+        console.error(" Delete all failed:", data);
+        throw new Error(data.detail || 'Failed to delete job descriptions');
+      }
+
+      setDeleteProgress(100);
+
+      setTimeout(() => {
+        setJds([]);
+        setDeletingId(null);
+        setDeleteProgress(0);
+      }, 400);
+      console.log(" All JDs deleted successfully");
+      // alert(data.message || 'All job descriptions deleted successfully');
+    } catch (err: any) {
+     if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+      setDeletingId(null);
+      setDeleteProgress(0);
+     }
+    }
+  };
+
+
+
+  /* ---------------- FILTER + PAGINATION ---------------- */
+  const filterJds = jds.filter((jd) =>
+    jd.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filterJds.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentJds = filterJds.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
+
+  const changePage = (page: number) => {
+    if (page === currentPage || page < 1 || page > totalPages) return;
+
+    setAnimate(true);
+    setTimeout(() => {
+      setCurrentPage(page);
+      setAnimate(false);
+    }, 300);
+  };
+
+  /* ---------------- WEBSOCKET ---------------- */
+  const connectWebSocket = (taskId: string) => {
+    const ws = new WebSocket(`wss://https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      setProgressData((prev) => ({
+        ...prev,
+        [data.file_id]: data,
+      }));
+
+      if (data.stage === "completed" || data.stage === "failed") {
+        setCompletedCount((prev) => {
+          const newCount = prev + 1;
+          return newCount;
+        });
+      }
+
+
+      if (data.stage === "completed") {
+  setJds((prev) => {
+    const exists = prev.find(jd => jd.id === data.resume_id);
+    if (exists) return prev;
+
+    return [
+      {
+        id: data.resume_id,
+        name: data.filename,
+        file: "",
+      },
+      ...prev,
+    ];
+  });
+}
+
+    };
+
+    ws.onerror = () => {
+      toast.error("WebSocket error occurred");
+      setShowProgressModal(false);
+    };
+  };
+
+  /* ---------------- UPLOAD ---------------- */
+  const handleUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (!e.target.files) return;
+
+    const file = Array.from(e.target.files);
+
+    setTotalFiles(file.length);
+    setCompletedCount(0);
+    setProgressData({});
+    setShowProgressModal(true);
+
+    const token = localStorage.getItem("token");
+
+     if (!token) {
+    handleSessionExpired();
+    setShowProgressModal(false);
+    throw new Error("No token");
+  }
+
+
+    try {
+      const formData = new FormData();
+      file.forEach((file) => {
+        formData.append("files", file);
+      });
+
+
+      formData.append("recruiter_comments", comment || "");
+
+      const response = await fetch(
+        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/upload-jds",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+       if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+      connectWebSocket(data.task_id);
+
+
+    } catch (err:any) {
+      if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  
+      setShowProgressModal(false);
+      }
+    }
+  };
+
+  /* ---------------- OVERALL PROGRESS ---------------- */
+  const overallProgress =
+    totalFiles === 0
+      ? 0
+      : Math.round(
+        Object.values(progressData).reduce(
+          (acc, file) => acc + file.progress,
+          0
+        ) / totalFiles
+      );
+
+  return (
+    <div className="upload-page">
+
+      <Navbar />
+
+
+
+      {/* Search */}
+      <div className="top-actions">
+        <div className="left-actions">
+
+        <div className="search-box">
+
+          <input
+            type="text"
+            placeholder="Enter title to search JD"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+          />
+
+          <FaSearch />
+
+        </div>
+</div>
+<div className="right-actions">
+        <button
+  className="upload-btn"
+  onClick={() => setShowUploadModal(true)}
+>
+  Upload JD
+</button>
+
+        <button
+          className="delete-all-btn"
+          onClick={handleDeleteAll}
+          disabled={jds.length === 0 || fetchLoading}
+        >
+          Delete All JDs
+        </button>
+
+      </div>
+      </div>
+
+      {/* JD GRID */}
+
+
+      {fetchLoading ? (
+        <div className="loader-container">
+          <div className="loader"></div>
+          <p>Loading JDs...</p>
+        </div>
+      ) : filterJds.length === 0 ? (
+        <div className="no-resumes">
+          No Jds Found
+        </div>
+      ) : (
+        <div className={`resume-grid ${animate ? "fade-out" : "fade-in"}`}>
+
+          {currentJds.map((jd) => (
+
+            <div
+              key={jd.id}
+              className="resume-card"
+             onClick={() =>
+                navigate(
+                  `/selected-resumes/${jd.id}`,
+                  {
+                    state: jd,
+                  }
+                )
+              }
+            >
+
+              <div className="pdf-card">
+
+                <FaTrash
+                  className={`delete-icon ${isDeleting === jd.id ? 'deleting' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(jd.id);
+                  }}
+                  style={{
+                    opacity: isDeleting === jd.id ? 0.5 : 1,
+                    cursor: isDeleting === jd.id ? 'not-allowed' : 'pointer'
+                  }}
+                />
+                <div className="pdf-icon">📄</div>
+
+               <div className="file-icon">
+  {jd.name.endsWith(".doc") || jd.name.endsWith(".docx") ? (
+    <div className="doc-icon">W</div>
+  ) : (
+    <div className="pdf-strip">PDF</div>
+  )}
+</div>
+
+              </div>
+
+              <div className="resume-name">
+                {jd.name}
+              </div>
+
+            </div>
+
+          ))}
+
+        </div>)}
+
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            disabled={currentPage === 1}
+            onClick={() => changePage(currentPage - 1)}
+          >
+            {"<"}
+          </button>
+
+          {Array.from({ length: totalPages }, (_, index) => (
+            <button
+              key={index}
+              className={currentPage === index + 1 ? "active" : ""}
+              onClick={() => changePage(index + 1)}
+            >
+              {index + 1}
+            </button>
+          ))}
+
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => changePage(currentPage + 1)}
+          >
+            {">"}
+          </button>
+
+
+
+        </div>
+      )}
+
+      {/* SINGLE PROGRESS BAR */}
+      {showProgressModal && (
+        <div className="modal-overlay">
+          <div className="progress-popup">
+            <h3>Uploading {totalFiles} Jd(s)</h3>
+
+            <div style={{ marginBottom: "10px" }}>
+              {overallProgress}% Completed
+            </div>
+
+            <div className="progress-bar">
+              <div
+                className="progress-fill"
+                style={{ width: `${overallProgress}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deletingId && (
+        <div className="delete-progress-popup">
+          <h4>Deleting Jd(s)...</h4>
+          <div className="delete-percent">{deleteProgress}%</div>
+
+          <div className="delete-progress-bar">
+            <div
+              className="delete-progress-fill"
+              style={{ width: `${deleteProgress}%` }}
+            />
+          </div>
+
+
+        </div>
+      )}
+
+{showUploadModal && (
+  <div className="modal-overlay">
+    <div className="upload-modal">
+
+      <h3>Upload Job Description</h3>
+
+      {/* Comment */}
+      <label>Recruiter Comment</label>
+      <input
+        type="text"
+        placeholder="Eg. Focus on genAi skills"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+      />
+
+      {/* File Upload */}
+      <label htmlFor="">Upload Jds</label>
+      <input
+        type="file"
+        accept=".pdf,.zip,.docx,.doc"
+        multiple
+        onChange={(e) => {
+          handleUpload(e);
+          setShowUploadModal(false); // close after select
+        }}
+      />
+
+      {/* Cancel */}
+      <button
+        className="cancel-btn"
+        onClick={() => setShowUploadModal(false)}
+      >
+        Cancel
+      </button>
+
+    </div>
+  </div>
+)}
+    </div>
+  );
+};
+
+export default Jd;

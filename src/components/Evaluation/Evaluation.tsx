@@ -1,0 +1,617 @@
+import React, { useState, useRef, useEffect } from "react";
+import { FaSearch } from "react-icons/fa";
+import "./Evaluation.scss";
+import Navbar from "../Navbar/Navbar";
+import PdfModal from "../Modals/Pdfmodal";
+import InterviewReportDashboard from "./InterviewReportDashboard";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+
+
+/* ================= TYPES ================= */
+
+interface Skill {
+  name: string;
+  score: number;
+}
+
+interface ApiCandidate {
+  id: string;
+  candidate_name: string;
+  state: string;
+  interview_link: string | null;
+  jd_id: string;
+  file_url: string;
+
+  evaluation: {
+    candidateData: {
+      id: string;
+      name: string;
+      email: string;
+      location: string;
+      jobRole: string;
+      resumeUrl: string | null;
+    };
+
+    pdf_blob_url: string | null;   // ✅ ADD THIS
+    pdf_blob_name: string | null;  // optional
+    pdf_path: string | null;       // optional
+
+    overallResult: string;
+    technicalSkills: Skill[];
+    softSkills: Skill[];
+    technicalQualitative: string;
+    softSkillsQualitative: string;
+    technical_average: number;
+    soft_skills_average: number;
+    overall_score: number;
+  } | null;
+}
+interface Candidate {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  location: string;
+  resumeScore: number;
+  interviewScore: number;
+  resumeUrl: string;
+  reportUrl: string;
+  interviewLink: string;
+  feedback: {
+    overallResult: string;
+    technicalSkills: Skill[];
+    softSkills: Skill[];
+    technicalQualitative: string;
+    softSkillsQualitative: string;
+  };
+}
+
+/* ================= MAPPER ================= */
+
+const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
+  id: item.id,
+  name: item.candidate_name || "-",
+  email: item.evaluation?.candidateData?.email || "-",
+  mobile: "-",
+  location: item.evaluation?.candidateData?.location || "-",
+
+  resumeScore: item.evaluation?.technical_average || 0,
+  interviewScore: item.evaluation?.overall_score || 0,
+
+  resumeUrl: item.file_url || "",
+  reportUrl: item.evaluation?.pdf_blob_url || "",
+  interviewLink: item.interview_link || "",
+
+  feedback: {
+    overallResult: item.evaluation?.overallResult || "Pending",
+    technicalSkills: item.evaluation?.technicalSkills || [],
+    softSkills: item.evaluation?.softSkills || [],
+    technicalQualitative:
+      item.evaluation?.technicalQualitative || "",
+
+    softSkillsQualitative:
+      item.evaluation?.softSkillsQualitative || "",
+  },
+});
+
+/* ================= COMPONENT ================= */
+
+const Evaluation: React.FC = () => {
+  const [search, setSearch] = useState("");
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<Candidate | null>(null);
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const [topN, setTopN] = useState<number | "">("");
+  const [topPercent, setTopPercent] = useState<number | "">("");
+  const [minScore, setMinScore] = useState<number | "">("");
+
+  const [showFilter, setShowFilter] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  const navigate = useNavigate();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  /* ================= FETCH API ================= */
+
+
+  const handleSessionExpired = () => {
+  localStorage.removeItem("token");
+
+  toast.error("Session expired. Please login again.");
+
+  setTimeout(() => {
+    navigate("/");
+  }, 1500); // give toast time to show
+};
+    useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        filterRef.current &&
+        !filterRef.current.contains(event.target as Node)
+      ) {
+        setShowFilter(false);
+      }
+    };
+  
+    document.addEventListener("mousedown", handleClickOutside);
+  
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  useEffect(() => {
+    const fetchCompletedCandidates = async () => {
+      const token = localStorage.getItem("token");
+      
+        if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+      try {
+        setLoading(true);
+
+        const res = await fetch(
+          "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/completed",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+         if (res.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+        if (!res.ok) {
+          throw new Error("Failed to fetch completed candidates");
+        }
+
+        const raw = await res.json();
+
+const mapped = (raw.resumes || [])
+  .filter((item: ApiCandidate) => item.evaluation !== null)
+  .map(mapApiToCandidate);
+
+setCandidates(mapped);
+
+      } catch (err: any) {
+        if (err.message !== "Unauthorized") {
+    toast.error(err.message);
+  }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCompletedCandidates();
+  }, [navigate]);
+
+
+   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+  
+      if (value === "") {
+        setRowsPerPage(0); // allow empty while typing
+        return;
+      }
+  
+      const num = Number(value);
+  
+      if (!isNaN(num)) {
+        setRowsPerPage(num);
+        setCurrentPage(1);
+      }
+    };
+  /* ================= DOWNLOAD ================= */
+
+const handleDownloadAll = async (resumeIds: string[]) => {
+  try {
+    setIsDownloading(true);
+    const token = localStorage.getItem("token");
+
+    const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/download-evaluation-reports", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(resumeIds),
+    });
+
+    // 🚨 handle session expiry
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      window.location.href = "/";
+      return;
+    }
+
+    if (!res.ok) {
+      throw new Error("Download failed");
+    }
+
+    // 📦 get file
+    const blob = await res.blob();
+
+    // 🔍 detect file type
+    const contentType = res.headers.get("Content-Type");
+
+    let fileName = "evaluation_report";
+      console.log(contentType);
+    if (resumeIds.length === 1) {
+      // single file
+      if (contentType?.includes("pdf")) fileName += ".pdf";
+      else if (contentType?.includes("word")) fileName += ".docx";
+      else fileName += ".pdf";
+    } else {
+      // multiple → zip
+      fileName += ".zip";
+    }
+
+    // 📄 download
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.setAttribute("download", fileName);
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setIsDownloading(false);
+    toast.success("Report downloaded Successfully...")
+  } catch (err) {
+    setIsDownloading(false);
+    toast.success("Error while Report downloading...")
+    console.error("Download error:", err);
+  }
+};
+
+  /* ================= FILTER ================= */
+
+  let filtered = candidates.filter(
+    (c) =>
+      (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.location || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  if (minScore !== "") {
+    filtered = filtered.filter(
+      (c) => c.interviewScore >= minScore
+    );
+  }
+
+  filtered = filtered.sort(
+    (a, b) => b.interviewScore - a.interviewScore
+  );
+
+  if (topN !== "") filtered = filtered.slice(0, topN);
+
+  if (topPercent !== "") {
+    const count = Math.ceil(
+      (topPercent / 100) * filtered.length
+    );
+    filtered = filtered.slice(0, count);
+  }
+
+  /* ================= PAGINATION ================= */
+
+  const safeRowsPerPage = rowsPerPage || 1;
+  const totalPages = Math.ceil(filtered.length / safeRowsPerPage);
+  const startIndex = (currentPage - 1) * safeRowsPerPage;
+
+  const currentResumes = filtered.slice(
+    startIndex,
+    startIndex + safeRowsPerPage
+  );
+
+  const changePage = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    setCurrentPage(page);
+  };
+
+  /* ================= SELECT ================= */
+
+  const handleSelectAll = () => {
+    const allIds = filtered.map((c) => c.id);
+
+    const allSelected = allIds.every((id) =>
+      selectedIds.includes(id)
+    );
+
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(allIds);
+    }
+  };
+
+  /* ================= UI ================= */
+
+  return (
+    <div className="schedule-page">
+      <Navbar />
+
+      <div className="schedule-header">
+        <div className="left-actions">
+          <div className="title">
+            <button
+              className={`download-btn ${selectedIds.length === 0 ? "disabled" : ""
+                }`}
+              disabled={selectedIds.length === 0}
+              onClick={() => handleDownloadAll(selectedIds)}
+            >
+             {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`} 
+            </button>
+            Evaluation
+          </div>
+        </div>
+
+        <div className="right-actions">
+          <div className="search-box">
+            <input
+              type="text"
+              placeholder="Search by name or location"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <FaSearch />
+          </div>
+            <div className="filter-wrapper" ref={filterRef}>
+      <button
+  className="filter-btn"
+  onClick={(e) => {
+    e.stopPropagation();
+    setShowFilter(!showFilter);
+  }}
+>
+  Filter ⚙️
+</button>
+
+      {showFilter && (
+        <div className="filter-dropdown">
+          <label>Top N</label>
+          <input
+            type="number"
+            value={topN}
+            onChange={(e) => {
+              setTopN(e.target.value === "" ? "" : Number(e.target.value));
+              setTopPercent("");
+            }}
+          />
+
+          <label>Top N%</label>
+          <input
+            type="number"
+            value={topPercent}
+            onChange={(e) => {
+              setTopPercent(e.target.value === "" ? "" : Number(e.target.value));
+              setTopN("");
+            }}
+          />
+
+          <label>Min Score %</label>
+          <input
+            type="number"
+            value={minScore}
+            onChange={(e) =>
+              setMinScore(e.target.value === "" ? "" : Number(e.target.value))
+            }
+          />
+
+          <button
+            className="clear-btn"
+            onClick={() => {
+              setTopN("");
+              setTopPercent("");
+              setMinScore("");
+            }}
+          >
+            Clear Filters
+          </button>
+        </div>
+      )}
+    </div>
+        </div>
+      </div>
+
+      <div className="table-container">
+        <table className="schedule-table">
+          <thead>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  checked={
+                    filtered.length > 0 &&
+                    filtered.every((c) =>
+                      selectedIds.includes(c.id)
+                    )
+                  }
+                  onChange={handleSelectAll}
+                />
+              </th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Location</th>
+              <th>Resume Score</th>
+              <th>Interview Score</th>
+              <th>Resume</th>
+              {/* <th>Interview</th> */}
+              <th>Report</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={9} style={{ textAlign: "center" }}>
+                  Loading...
+                </td>
+              </tr>
+            ) : currentResumes.length === 0 ? (
+              <tr>
+                <td colSpan={9} style={{ textAlign: "center" }}>
+                  No completed candidates found
+                </td>
+              </tr>
+            ) : (
+              currentResumes.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(c.id)}
+                      onChange={() =>
+                        setSelectedIds((prev) =>
+                          prev.includes(c.id)
+                            ? prev.filter((id) => id !== c.id)
+                            : [...prev, c.id]
+                        )
+                      }
+                    />
+                  </td>
+
+                  <td>{c.name}</td>
+                  <td>{c.email}</td>
+                  <td>{c.location}</td>
+                  <td>{c.resumeScore}%</td>
+                  <td>{c.interviewScore}%</td>
+
+                  <td>
+                    <button
+                      className="view-btn"
+                      onClick={() => {
+    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+      c.resumeUrl
+    )}&embedded=true`;
+
+    setSelectedPdf(viewerUrl);
+  }}
+                    >
+                      View
+                    </button>
+                  </td>
+
+                  {/* <td>
+                    <a
+                      href={c.interviewLink}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Join
+                    </a>
+                  </td> */}
+
+                  <td>
+                    <button
+                      className="done-btn"
+                      onClick={() => {
+    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+      c.reportUrl
+    )}&embedded=true`;
+
+    setSelectedPdf(viewerUrl);
+  }}
+                    >
+                      Report
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {selectedCandidate && (
+        <InterviewReportDashboard
+          data={{
+            candidateData: selectedCandidate,
+            overallResult:
+              selectedCandidate.feedback.overallResult,
+            technicalSkills:
+              selectedCandidate.feedback.technicalSkills,
+            softSkills:
+              selectedCandidate.feedback.softSkills,
+            interviewScore:
+              selectedCandidate.interviewScore,
+            technicalQualitative:
+  selectedCandidate.feedback.technicalQualitative,
+
+softSkillsQualitative:
+  selectedCandidate.feedback.softSkillsQualitative,
+          }}
+          onClose={() => setSelectedCandidate(null)}
+        />
+      )}
+
+ {totalPages > 1 && (
+
+        <div className="pagination">
+
+          <div className="rows-input">
+            Rows per page:
+            <input
+              type="number"
+              value={rowsPerPage || ""}
+              onChange={handleRowsChange}
+              min="1"
+            />
+          </div>
+
+          <button
+            disabled={currentPage === 1}
+            onClick={() => changePage(currentPage - 1)}
+          >
+            {"<"}
+          </button>
+
+          {Array.from({ length: totalPages }, (_, index) => (
+
+            <button
+              key={index}
+              className={currentPage === index + 1 ? "active" : ""}
+              onClick={() => changePage(index + 1)}
+            >
+              {index + 1}
+            </button>
+
+          ))}
+
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => changePage(currentPage + 1)}
+          >
+            {">"}
+          </button>
+
+        </div>
+
+      )}
+
+      <PdfModal
+        pdfUrl={selectedPdf}
+        onClose={() => setSelectedPdf(null)}
+      />
+    </div>
+  );
+};
+
+export default Evaluation;

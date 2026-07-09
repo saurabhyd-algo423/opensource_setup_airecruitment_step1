@@ -1,0 +1,176 @@
+/* BACKDROP - covers full screen behind modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;              // aligns to top of viewport
+  left: 0;
+  width: 100%;
+  height: 100%;        // full screen height
+
+  background: rgba(0, 0, 0, 0.5); // dark overlay
+
+  display: flex;
+  justify-content: center;
+  align-items: center; // center modal
+
+  z-index: 9999;       // ensures it appears above navbar
+}
+
+/* MODAL CONTAINER */
+.modal-content {
+  background: #f8f9fb;
+  width: 90%;
+  max-width: 1100px;
+
+  height: 90vh;        // fixed height for scrollable modal
+  overflow-y: auto;    // enables vertical scrolling
+
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* CLOSE BUTTON */
+.close-btn {
+  position: absolute;
+  top: 20px;
+  right: 25px;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* HEADER SECTION */
+.modal-header {
+  background: #fff;
+  padding: 25px 30px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* SCORE SECTION CONTAINER */
+.score-section {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+/* SCORE DISPLAY */
+.score-box {
+  font-size: 48px;
+  font-weight: bold;
+  color: #1d4ed8;
+}
+
+/* SCORE UNIT */
+.score-box span {
+  font-size: 18px;
+  color: #6b7280;
+}
+
+/* VERTICAL DIVIDER */
+.divider {
+  width: 1px;
+  height: 60px;
+  background: #e5e7eb;
+}
+
+/* CANDIDATE NAME */
+.candidate-details h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+/* CANDIDATE INFO ROW */
+.info-row {
+  display: flex;
+  gap: 20px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+/* ACTION BUTTONS CONTAINER */
+.action-buttons {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+
+/* GENERIC BUTTON STYLE */
+.btn {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+}
+
+/* OUTLINE BUTTON */
+.btn-outline {
+  border: 1px solid #d1d5db;
+  background: #fff;
+}
+
+/* PRIMARY BUTTON */
+.btn-primary {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+/* MODAL BODY */
+.modal-body {
+  padding: 30px;
+}
+
+/* RESULT SUMMARY BOX */
+.result-box {
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  margin-bottom: 30px;
+}
+
+/* RESULT BOX TITLE */
+.result-box h3 {
+  margin-bottom: 10px;
+}
+
+/* GRID FOR SKILLS SECTIONS */
+.skills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; // two-column layout
+  gap: 40px;
+}
+
+/* SECTION TITLE */
+.section-title {
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+/* INDIVIDUAL SKILL BLOCK */
+.skill {
+  margin-bottom: 15px;
+}
+
+/* SKILL HEADER (NAME + SCORE) */
+.skill-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+/* SKILL BAR BACKGROUND */
+.skill-bar {
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 4px;
+}
+
+/* SKILL PROGRESS FILL */
+.skill-fill {
+  height: 100%;
+  background: #1d4ed8;
+  border-radius: 4px;
+}
