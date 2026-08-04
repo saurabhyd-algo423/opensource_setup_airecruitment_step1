@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
-const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API || "http://localhost:5000";
+const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API ;
 
 interface Notification {
   id: string;
