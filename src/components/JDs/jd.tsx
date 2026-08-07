@@ -274,7 +274,7 @@ jd/${jdId}`, {
 
   /* ---------------- WEBSOCKET ---------------- */
   const connectWebSocket = (taskId: string) => {
-    const ws = new WebSocket(`wss://https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
+    const ws = new WebSocket(`wss://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
