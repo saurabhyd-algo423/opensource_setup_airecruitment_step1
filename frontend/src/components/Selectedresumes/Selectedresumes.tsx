@@ -16,6 +16,7 @@ import Harry from "../../assets/Harry.png"
 import Jeff from "../../assets/Jeff.png";
 import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
+import { isAdmin } from "../../utils/pii";
 
 
 /* TYPES */
@@ -99,6 +100,10 @@ const formatCandidateId = (id: string, start = 6, end = 3) => {
 };
 
 const handleAvatarSubmit = async (avatar: Avatar) => {
+  if (!isAdmin()) {
+    toast.error("Only admins can select an avatar.");
+    return;
+  }
   if (!activeResume) return;
 
   const token = localStorage.getItem("token");
@@ -224,6 +229,10 @@ setResumes((prev) =>
 
 
 const handleRejectAll = async () => {
+  if (!isAdmin()) {
+    toast.error("Only admins can reject candidates.");
+    return;
+  }
   // ✅ No selection check
   if (selectedIds.length === 0) {
     toast.error("No candidates selected");
@@ -412,6 +421,10 @@ const handleScheduleInterview = async (
   resumeId: string,
   candidateName: string
 ) => {
+  if (!isAdmin()) {
+    toast.error("Only admins can schedule interviews.");
+    return;
+  }
   if (!resumeId) return;
 
   const token = localStorage.getItem("token");
@@ -668,7 +681,7 @@ if (topPercent !== "") {
           </div>
 
           <div className="jd-name">{jd?.name || "JD"}</div>
-
+          <button className="jd-btn"  onClick={() => {
         </div>
 
         <a href={jd.file}>{jd.name}</a>
@@ -681,7 +694,7 @@ if (topPercent !== "") {
 
   {/* LEFT */}
   <div className="title">
-    <button
+    {isAdmin() && <button
       className={`bulk-download-btn ${
         selectedIds.length === 0 ? "disabled" : "active"
       }`}
@@ -689,9 +702,9 @@ if (topPercent !== "") {
       disabled={selectedIds.length === 0}
     >
       {isDownloading ? "Downloading..." :  `Download Selected (${selectedIds.length})`}
-    </button>
+    </button>}
 
-     <button
+    {isAdmin() && <button
       className={`bulk-reject-btn ${
         selectedIds.length === 0 ? "disabled" : "active"
       }`}
@@ -699,7 +712,7 @@ if (topPercent !== "") {
       disabled={selectedIds.length === 0}
     >
       Reject Selected ({selectedIds.length})
-    </button>
+    </button>}
 
     <button className="jd-btn"  onClick={() => {
              
@@ -813,7 +826,7 @@ if (topPercent !== "") {
             <thead>
 
               <tr>
-                <th>
+                {isAdmin() && <th>
   <input
     type="checkbox"
     checked={
@@ -824,19 +837,18 @@ if (topPercent !== "") {
     }
     onChange={handleSelectAll}
   /> 
-</th>
-<th>Candidate Id</th>
+</th>}
+                <th>Candidate Id</th>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Mob. No</th>
                 <th>Location</th>
                 <th>Resume Score</th>
                 <th>View Resume</th>
-                <th>Select Avatar</th>
-                <th>Schedule Interview</th>
+                {isAdmin() && <th>Select Avatar</th>}
+                {isAdmin() && <th>Schedule Interview</th>}
                 <th>Screening Report</th>
               </tr>
-
             </thead>
 
             <tbody>
@@ -844,7 +856,7 @@ if (topPercent !== "") {
               {currentResumes.map((resume, index) => (
 
                 <tr key={index}>
-                  <td>
+                  {isAdmin() && <td>
                     <input
                       type="checkbox"
                       checked={selectedIds.includes(resume.id)}
@@ -856,7 +868,7 @@ if (topPercent !== "") {
                         );
                       }}
                     />
-                  </td>
+                  </td>}
 
                   <td className="copy-cell">
   <span>{formatCandidateId(resume.id)}</span>
@@ -898,7 +910,7 @@ if (topPercent !== "") {
 
                   </td>
 
-   <td>
+  {isAdmin() && <td>
   <img
     src={resume.avatar?.img}
     alt="avatar"
@@ -908,8 +920,8 @@ if (topPercent !== "") {
       setAvatarModalOpen(true);
     }}
   />
-</td>
-                  <td>
+</td>}
+                  {isAdmin() && <td>
 
                     <button
                     className="done-btn"
@@ -919,7 +931,7 @@ if (topPercent !== "") {
 
 </button>
 
-                  </td>
+                  </td>}
                   <td>
                     <button
                       className="filter-btn"

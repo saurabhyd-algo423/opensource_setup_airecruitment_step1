@@ -7,6 +7,7 @@ import PdfModal from "../Modals/Pdfmodal";
 import InterviewModal from "../Modals/InterviewModal";
 import InterviewEmailModal from "../InterviewEmailModal/InterviewEmailModal";
 import { toast } from "react-toastify";
+import { isAdmin } from "../../utils/pii";
 
 interface Candidate {
   id: string;
@@ -45,6 +46,10 @@ const ScheduledInterviews: React.FC = () => {
 
   /* ================= UPDATE INTERVIEW LINK ================= */
   const handleUpdateSubmit = async ({ link }: { link: string }) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can update interview links.");
+      return;
+    }
     if (!selectedCandidate) return;
     const token = localStorage.getItem("token");
     if (!token) { handleSessionExpired(); throw new Error("No token"); }
@@ -116,6 +121,10 @@ const ScheduledInterviews: React.FC = () => {
 
   /* ================= CANCEL ================= */
   const handleCancel = async (id: string) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can cancel interviews.");
+      return;
+    }
     if (!window.confirm("Cancel interview?")) return;
     const token = localStorage.getItem("token");
     if (!token) { handleSessionExpired(); return; }
@@ -200,8 +209,8 @@ const ScheduledInterviews: React.FC = () => {
               <th>Mob</th>
               <th>Location</th>
               <th>View Resume</th>
-              <th>Notify Candidate</th>
-              <th>Cancel Interview</th>
+              {isAdmin() && <th>Notify Candidate</th>}
+              {isAdmin() && <th>Cancel Interview</th>}
             </tr>
           </thead>
 
@@ -236,22 +245,26 @@ const ScheduledInterviews: React.FC = () => {
                       View
                     </button>
                   </td>
-                  <td>
-                    <button
-                      className="notify-btn"
-                      onClick={() => handleNotifyCandidate(c)}
-                    >
-                      Notify
-                    </button>
-                  </td>
-                  <td>
-                    <button
-                      className="cancel-btn"
-                      onClick={() => handleCancel(c.id)}
-                    >
-                      Cancel
-                    </button>
-                  </td>
+                  {isAdmin() && (
+                    <td>
+                      <button
+                        className="notify-btn"
+                        onClick={() => handleNotifyCandidate(c)}
+                      >
+                        Notify
+                      </button>
+                    </td>
+                  )}
+                  {isAdmin() && (
+                    <td>
+                      <button
+                        className="cancel-btn"
+                        onClick={() => handleCancel(c.id)}
+                      >
+                        Cancel
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             ) : (

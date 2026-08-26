@@ -13,6 +13,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
 import StatusDashboard from "./components/StatusDashboard/StatusDashboard";
 import JdStatus from "./components/StatusDashboard/JdStatus";
+import UserManagement from "./pages/UserManagement";
 
 function App() {
   return (
@@ -26,6 +27,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <UserManagement />
               </ProtectedRoute>
             }
           />

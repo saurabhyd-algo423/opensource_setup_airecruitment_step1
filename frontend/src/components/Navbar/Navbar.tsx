@@ -3,6 +3,7 @@ import logo from "../../assets/algologo.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
+import { isAdmin } from "../../utils/pii";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
 const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API ;
@@ -143,6 +144,8 @@ const Navbar = () => {
       else console.log("Logout API error:", error);
     } finally {
       localStorage.removeItem("token");
+      localStorage.removeItem("user_role");
+      localStorage.removeItem("role");
       setLoading(false);
       navigate("/");
     }
@@ -192,6 +195,15 @@ const Navbar = () => {
         >
           EVALUATION
         </button>
+
+        {isAdmin() && (
+          <button
+            className={location.pathname === "/users" ? "active" : ""}
+            onClick={() => navigate("/users")}
+          >
+            USER MANAGEMENT
+          </button>
+        )}
       </div>
 
       {/* Right actions */}

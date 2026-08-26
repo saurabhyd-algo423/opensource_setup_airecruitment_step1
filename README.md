@@ -1,6 +1,6 @@
-# Recruitment Assistant UI
+# Recruitment Assistant
 
-This frontend provides the recruiter-facing web interface for the AI recruitment platform.
+This repository contains the recruiter-facing frontend and FastAPI backend for the AI recruitment platform.
 
 ## Overview
 
@@ -23,11 +23,9 @@ The UI allows recruiters to:
 
 ## Project Structure
 
-- src/main.tsx - application entry point
-- src/App.tsx - main routing and app shell
-- src/pages/ - page-level components such as Login and Dashboard
-- src/components/ - reusable UI components for interviews, resumes, evaluation, and modals
-- src/utils/ - helper utilities such as authFetch
+- frontend/ - React, TypeScript, and Vite application
+- backend/ - FastAPI application and Azure service integrations
+- .env - shared local environment file for both applications
 
 ## Prerequisites
 
@@ -37,12 +35,14 @@ The UI allows recruiters to:
 ## Installation
 
 ```bash
+cd frontend
 npm install
 ```
 
 ## Run Locally
 
 ```bash
+cd frontend
 npm run dev
 ```
 
@@ -52,6 +52,7 @@ The app will be available at:
 ## Build for Production
 
 ```bash
+cd frontend
 npm run build
 ```
 
@@ -63,7 +64,9 @@ docker compose up --build
 
 ## Notes
 
-- The frontend expects the backend API to be reachable at the configured endpoint.
+- Run the backend with `cd backend/app && uvicorn main:app --reload --port 8000`.
+- Run the frontend with `cd frontend && npm run dev`.
+- The shared root `.env` is loaded by both applications; frontend variables must begin with `VITE_`.
 - Authentication uses a bearer token stored in local storage.
 - The app relies on environment configuration and backend endpoints for data operations.
 

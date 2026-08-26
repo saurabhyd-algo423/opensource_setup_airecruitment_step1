@@ -5,6 +5,8 @@ import logo from "../assets/algologo.png";
 import "./Login.scss";
 import { toast } from "react-toastify";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -27,8 +29,7 @@ const Login = () => {
     setLoading(true);
 
     try {
-      console.log("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/login");
-      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/login", {
+      const response = await fetch(`${API_BASE_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -48,6 +49,11 @@ const Login = () => {
       // Save JWT token
       localStorage.setItem("token", data.access_token);
       localStorage.setItem("token_type", data.token_type);
+      if (typeof data.role === "string") {
+        localStorage.setItem("user_role", data.role);
+      } else {
+        localStorage.removeItem("user_role");
+      }
 
       toast.success("Login successful");
 
