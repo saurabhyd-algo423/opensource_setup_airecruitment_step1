@@ -62,9 +62,16 @@ npm run build
 docker compose up --build
 ```
 
+The single container serves both the API and the built frontend:
+- Frontend: http://localhost:8000
+- API documentation: http://localhost:8000/docs
+
+Compose loads the root `.env` file at runtime. The `.env` file is excluded from
+the Docker build context and must not be committed.
+
 ## Notes
 
-- Run the backend with `cd backend/app && uvicorn main:app --reload --port 8000`.
+- Run the backend locally with `cd backend/app && uvicorn main:app --reload --port 8000`.
 - Run the frontend with `cd frontend && npm run dev`.
 - The shared root `.env` is loaded by both applications; frontend variables must begin with `VITE_`.
 - Authentication uses a bearer token stored in local storage.

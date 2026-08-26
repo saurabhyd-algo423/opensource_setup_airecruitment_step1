@@ -1,26 +1,15 @@
 services:
-  recruitment_backend_service:
-    # image: dockerhubalgo/recruitment_backend_service:240426
-    #image: dockerhubalgo/recruitment_backend_service:270426
-    #image: dockerhubalgo/recruitment_backend_service:050526
-    # image: dockerhubalgo/recruitment_backend_service:060526-1
-    #image: dockerhubalgo/recruitment_backend_service:080526
-    image: dockerhubalgo/recruitment_backend_service:130526
-    container_name: recruitment_backend_service
+  ai_recruiter_app_step1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+        VITE_INTERVIEW_API: http://localhost:8000
+        VITE_WEBSOCKET_URL: ws://localhost:8000/ws
+    container_name: ai_recruiter_app_step1
     ports:
       - "8000:8000"
-    env_file:
-      - .env
-    restart: unless-stopped
-
-  recrutement_frontend_service:
-    #image: dockerhubalgo/recruitment_frontend_service:160426-1
-    #image: dockerhubalgo/recruitment_frontend_service:06052026
-    #image: dockerhubalgo/recruitment_frontend_service:11052026
-    image: dockerhubalgo/recruitment_frontend_service:13052026
-    container_name: recruitment_frontend_service
-    ports:   
-      - "3000:80"
     env_file:
       - .env
     restart: unless-stopped

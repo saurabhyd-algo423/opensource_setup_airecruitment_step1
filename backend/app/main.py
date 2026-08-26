@@ -39,6 +39,7 @@ from services.openai_service import resume_extractor
 from models.task_models import TaskResponse, ProcessingStage, DeleteAllResponse
 from services.task_manager import task_manager
 import mimetypes
+from spa import setup_spa_serving
 
 app = FastAPI()
 app.background_tasks = set()
@@ -1338,3 +1339,6 @@ async def send_interview_email(req: SendInterviewEmailRequest, user=Depends(requ
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+
+setup_spa_serving(app)
