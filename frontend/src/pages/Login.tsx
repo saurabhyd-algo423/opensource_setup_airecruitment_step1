@@ -5,8 +5,7 @@ import logo from "../assets/algologo.png";
 import "./Login.scss";
 import { toast } from "react-toastify";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Login = () => {
   const navigate = useNavigate();

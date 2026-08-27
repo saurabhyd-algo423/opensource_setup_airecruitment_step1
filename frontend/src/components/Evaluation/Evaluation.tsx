@@ -122,8 +122,7 @@ const Evaluation: React.FC = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [isDownloading, setIsDownloading] = useState(false);
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-    "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
   /* ================= FETCH API ================= */
 
@@ -167,7 +166,7 @@ const Evaluation: React.FC = () => {
         setLoading(true);
 
         const res = await fetch(
-          "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/completed",
+          `${API_BASE_URL}/resumes/completed`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

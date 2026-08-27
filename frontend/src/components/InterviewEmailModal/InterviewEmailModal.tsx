@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./InterviewEmailModal.scss";
 
-const API_BASE =
-  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
-
-// const API_BASE =
-//   "http://localhost:8000";
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const INTERVIEW_LINK = import.meta.env.VITE_INTERVIEW_API || "";
 

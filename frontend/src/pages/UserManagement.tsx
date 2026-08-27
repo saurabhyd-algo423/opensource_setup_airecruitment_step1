@@ -13,8 +13,7 @@ interface User {
   last_active: string | null;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const UserManagement = () => {
   const navigate = useNavigate();
