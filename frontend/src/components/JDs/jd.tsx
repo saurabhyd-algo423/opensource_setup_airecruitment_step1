@@ -4,6 +4,7 @@ import { FaSearch, FaTrash } from "react-icons/fa";
 import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { isAdmin } from "../../utils/pii";
 
 
 interface JD {
@@ -132,6 +133,10 @@ jd/${jdId}`, {
   };
 
   const handleDelete = async (id: string) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can delete job descriptions.");
+      return;
+    }
     console.log("Attempting to delete JD:", id);
 
     if (!window.confirm("Are you sure you want to delete this JD?")) {
@@ -179,6 +184,10 @@ jd/${jdId}`, {
   };
 
   const handleDeleteAll = async () => {
+    if (!isAdmin()) {
+      toast.error("Only admins can delete job descriptions.");
+      return;
+    }
     console.log(" Attempting to delete all JDs. Current count:", jds.length);
 
     if (jds.length === 0) {
@@ -320,6 +329,10 @@ jd/${jdId}`, {
   const handleUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
+      if (!isAdmin()) {
+        toast.error("Only admins can upload job descriptions.");
+        return;
+      }
     if (!e.target.files) return;
 
     const file = Array.from(e.target.files);
@@ -416,20 +429,20 @@ jd/${jdId}`, {
         </div>
 </div>
 <div className="right-actions">
-        <button
+        {isAdmin() && <button
   className="upload-btn"
   onClick={() => setShowUploadModal(true)}
 >
   Upload JD
-</button>
+      </button>}
 
-        <button
+        {isAdmin() && <button
           className="delete-all-btn"
           onClick={handleDeleteAll}
           disabled={jds.length === 0 || fetchLoading}
         >
           Delete All JDs
-        </button>
+        </button>}
 
       </div>
       </div>
@@ -466,7 +479,7 @@ jd/${jdId}`, {
 
               <div className="pdf-card">
 
-                <FaTrash
+                {isAdmin() && <FaTrash
                   className={`delete-icon ${isDeleting === jd.id ? 'deleting' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -476,7 +489,7 @@ jd/${jdId}`, {
                     opacity: isDeleting === jd.id ? 0.5 : 1,
                     cursor: isDeleting === jd.id ? 'not-allowed' : 'pointer'
                   }}
-                />
+                />}
                 <div className="pdf-icon">📄</div>
 
                <div className="file-icon">
@@ -568,7 +581,7 @@ jd/${jdId}`, {
         </div>
       )}
 
-{showUploadModal && (
+{isAdmin() && showUploadModal && (
   <div className="modal-overlay">
     <div className="upload-modal">
 

@@ -6,6 +6,7 @@ import PdfModal from "../Modals/Pdfmodal";
 import InterviewReportDashboard from "./InterviewReportDashboard";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { isAdmin } from "../../utils/pii";
 
 
 /* ================= TYPES ================= */
@@ -121,6 +122,8 @@ const Evaluation: React.FC = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [isDownloading, setIsDownloading] = useState(false);
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+    "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
   /* ================= FETCH API ================= */
 
@@ -220,11 +223,15 @@ setCandidates(mapped);
   /* ================= DOWNLOAD ================= */
 
 const handleDownloadAll = async (resumeIds: string[]) => {
+  if (!isAdmin()) {
+    toast.error("Only admins can download evaluation reports.");
+    return;
+  }
   try {
     setIsDownloading(true);
     const token = localStorage.getItem("token");
 
-    const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/download-evaluation-reports", {
+    const res = await fetch(`${API_BASE_URL}/download-evaluation-reports`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -351,14 +358,14 @@ const handleDownloadAll = async (resumeIds: string[]) => {
       <div className="schedule-header">
         <div className="left-actions">
           <div className="title">
-            <button
+            {isAdmin() && <button
               className={`download-btn ${selectedIds.length === 0 ? "disabled" : ""
                 }`}
               disabled={selectedIds.length === 0}
               onClick={() => handleDownloadAll(selectedIds)}
             >
              {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`} 
-            </button>
+            </button>}
             Evaluation
           </div>
         </div>
@@ -435,7 +442,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
         <table className="schedule-table">
           <thead>
             <tr>
-              <th>
+              {isAdmin() && <th>
                 <input
                   type="checkbox"
                   checked={
@@ -446,7 +453,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                   }
                   onChange={handleSelectAll}
                 />
-              </th>
+              </th>}
               <th>Name</th>
               <th>Email</th>
               <th>Location</th>
@@ -461,20 +468,20 @@ const handleDownloadAll = async (resumeIds: string[]) => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
                   Loading...
                 </td>
               </tr>
             ) : currentResumes.length === 0 ? (
               <tr>
-                <td colSpan={9} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
                   No completed candidates found
                 </td>
               </tr>
             ) : (
               currentResumes.map((c) => (
                 <tr key={c.id}>
-                  <td>
+                  {isAdmin() && <td>
                     <input
                       type="checkbox"
                       checked={selectedIds.includes(c.id)}
@@ -486,7 +493,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                         )
                       }
                     />
-                  </td>
+                  </td>}
 
                   <td>{c.name}</td>
                   <td>{c.email}</td>

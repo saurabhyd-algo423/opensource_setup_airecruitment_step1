@@ -6,6 +6,7 @@ import PdfModal from "../Modals/Pdfmodal";
 import { toast } from "react-toastify";
 import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { isAdmin } from "../../utils/pii";
 
 interface Resume {
   id: string;
@@ -304,6 +305,11 @@ resume/${resumeId}`, {
    const handleDelete = async (id: string, e: React.MouseEvent) => {
   e.stopPropagation();
 
+    if (!isAdmin()) {
+      toast.error("Only admins can delete resumes.");
+      return;
+    }
+
   if (!window.confirm("Are you sure you want to delete this resume?")) {
     return;
   }
@@ -343,6 +349,10 @@ resume/${resumeId}`, {
 
 
   const handleDeleteAll = async () => {
+    if (!isAdmin()) {
+      toast.error("Only admins can delete resumes.");
+      return;
+    }
     if (resumes.length === 0) return;
 
     if (!window.confirm(`Are you sure you want to delete all ${resumes.length} resumes? This action cannot be undone.`)) {
@@ -430,6 +440,10 @@ const handleUpload = async (
   e: React.ChangeEvent<HTMLInputElement>,
   jdId: string
 ) => {
+  if (!isAdmin()) {
+    toast.error("Only admins can upload resumes.");
+    return;
+  }
   // Validate JD
   if (!jdId) {
     toast.error("Please select a JD for upload");
@@ -596,6 +610,7 @@ const overallProgress =
 </div>
 
 <div className="right-actions">
+{isAdmin() && (
 
 
 
@@ -657,14 +672,15 @@ const overallProgress =
     onChange={(e) => handleUpload(e, uploadJd)}
   />
 </div>
+)}
 
-        <button
+        {isAdmin() && <button
           className="delete-all-btn"
           onClick={handleDeleteAll}
           disabled={resumes.length === 0 || fetchLoading}
         >
           Delete All Resumes
-        </button>
+        </button>}
       </div>
 </div>
       {/* Resume Grid */}
@@ -690,10 +706,10 @@ const overallProgress =
               }}
             >
               <div className="pdf-card">
-                <FaTrash
+                {isAdmin() && <FaTrash
                   className={`delete-icon ${deletingId === resume.id ? 'deleting' : ''}`}
                   onClick={(e) => handleDelete(resume.id, e)}
-                />
+                />}
                 
                     <div className="pdf-icon">📄</div>
 

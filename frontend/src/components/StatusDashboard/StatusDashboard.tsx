@@ -11,6 +11,7 @@ import {
   FaClock,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
+import { isAdmin } from "../../utils/pii";
 
 /* ================= TYPES ================= */
 
@@ -111,6 +112,10 @@ const handleSessionExpired = () => {
 
 
 const handleDownload = async () => {
+  if (!isAdmin()) {
+    toast.error("Only admins can download the JD report.");
+    return;
+  }
   if (!jdId || !data?.job_title) return;
 
   try {
@@ -231,9 +236,11 @@ const handleDownload = async () => {
   <div className="header-top">
     <h1>{data?.job_title || "Recruitment Dashboard"}</h1>
 
-    <button className="download-btn" onClick={handleDownload}>
-      {isDownloading ? "Downloading..." : "Download Report"}
-    </button>
+    {isAdmin() && (
+      <button className="download-btn" onClick={handleDownload}>
+        {isDownloading ? "Downloading..." : "Download Report"}
+      </button>
+    )}
   </div>
 
   <p className="subtitle">Track your recruitment pipeline</p>
