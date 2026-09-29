@@ -912,8 +912,8 @@ def delete_all_jds(user=Depends(require_admin)):
     deleted_count = len([j["id"] for j in cosmos_jds]) + len(jd_files) - len(failed_items)
     return DeleteAllResponse(message=f"Deleted {deleted_count} JDs", total_deleted=deleted_count, total_failed=len(failed_items), failed_items=failed_items)
 
-
-@app.get("/resumes")
+@app.get("/api/resumes")
+# @app.get("/resumes")
 def list_resumes(user=Depends(verify_token)):
     try:
         resumes = []
