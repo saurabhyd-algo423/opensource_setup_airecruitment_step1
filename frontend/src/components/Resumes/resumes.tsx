@@ -454,6 +454,84 @@ const handleUpload = async (
   const files = Array.from(e.target.files || []);
   if (files.length === 0) return;
 
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    handleSessionExpired();
+    throw new Error("No token");
+  }
+
+  // Check for duplicates by fetching existing resumes for the JD
+  let filesToUpload = files;
+  try {
+    const response = await fetch(
+      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/by-jd/${jdId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+    if (response.ok) {
+      const data = await response.json();
+      const existingResumes = data.resumes || [];
+      
+      // Helper function to extract candidate name from filename
+      const extractCandidateName = (filename: string) => {
+        return filename.replace(/\.[^/.]+$/, "").toLowerCase().trim();
+      };
+
+      // Build a set of existing candidate names for efficient lookup
+      const existingCandidateNames = new Set(
+        existingResumes
+          .map((resume: any) => {
+            // Try to get candidate name from metadata, source_file, or filename
+            const candidateName = 
+              resume.metadata?.candidate_name ||
+              resume.metadata?.source_file ||
+              resume.filename ||
+              "";
+            return extractCandidateName(candidateName);
+          })
+          .filter((name: string) => name.length > 0) // Filter out empty names
+      );
+
+      // Check for duplicates by comparing candidate names
+      const duplicateFiles = files.filter(file => {
+        const uploadedCandidateName = extractCandidateName(file.name);
+        return existingCandidateNames.has(uploadedCandidateName);
+      });
+
+      if (duplicateFiles.length > 0) {
+        // Filter out duplicates and continue with non-duplicate files
+        filesToUpload = files.filter(file => 
+          !duplicateFiles.some(dup => dup.name === file.name)
+        );
+        
+        toast.warning(
+          `Skipped duplicate resume(s): ${duplicateFiles.map(f => f.name).join(", ")}`
+        );
+        
+        // If all files are duplicates, show error and return
+        if (filesToUpload.length === 0) {
+          e.target.value = "";
+          return;
+        }
+      }
+    }
+  } catch (err: any) {
+    if (err.message !== "Unauthorized") {
+      console.error("Error checking for duplicates:", err);
+      // Continue with upload even if duplicate check fails
+    }
+  }
+
   // Validate only PDFs (extra safety)
   // const invalidFiles = files.filter(
   //   (file) => file.type !== "application/pdf"
@@ -469,18 +547,12 @@ const handleUpload = async (
   //   return;
   // }
 
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
   // Prepare form data
   const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
+  filesToUpload.forEach((file) => formData.append("files", file));
 
   // Reset progress state
-  setTotalFiles(files.length);
+  setTotalFiles(filesToUpload.length);
   setCompletedCount(0);
   setProgressData({});
   setShowProgressModal(true);
@@ -488,8 +560,7 @@ const handleUpload = async (
   try {
     // Correct API (query param jd_id)
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-upload-resumes?jd_id=${jdId}`,
+      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/upload-resumes?jd_id=${jdId}`,
       {
         method: "POST",
         headers: {
@@ -516,7 +587,7 @@ upload-resumes?jd_id=${jdId}`,
     }
 
     // Optional success message
-    // toast.success(`Uploading ${files.length} resume(s)...`);
+    // toast.success(`Uploading ${filesToUpload.length} resume(s)...`);
 
   } catch (err: any) {
     if (err.message !== "Unauthorized") {

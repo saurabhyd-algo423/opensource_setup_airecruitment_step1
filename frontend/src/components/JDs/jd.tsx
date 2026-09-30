@@ -11,6 +11,7 @@ interface JD {
   id: string;
   name: string;
   file: string;
+  originalFile: string; // Store original filename with extension for file type detection
 }
 
 const Jd: React.FC = () => {
@@ -39,6 +40,16 @@ const [comment, setComment] = useState("");
   >({});
 
   const itemsPerPage = 14;
+  
+  // Helper function to determine file type
+  const getJDFileType = (originalFile: string) => {
+    if (!originalFile) return "pdf"; // Default to PDF
+    const name = originalFile.toLowerCase();
+    if (name.endsWith(".doc") || name.endsWith(".docx")) return "doc";
+    if (name.endsWith(".pdf")) return "pdf";
+    return "pdf"; // Default to PDF for unknown types
+  };
+  
   // const getAuthToken = () => {
   //   return localStorage.getItem('token') || '';
   // };
@@ -94,11 +105,30 @@ const [comment, setComment] = useState("");
           throw new Error(data.detail || "Failed to fetch Jd's");
         }
 
-        const formattedJds: JD[] = data.jds.map((item: any) => ({
-          id: item.id,
-          name: item.metadata?.name || item.filename,
-          file: item.file_url,
-        }));
+        const formattedJds: JD[] = data.jds.map((item: any) => {
+          // Store original filename for file type detection
+          const originalFilename = item.filename || "";
+          
+          // Extract clean job title from metadata or clean the filename
+          let displayName = item.metadata?.title || item.metadata?.name || item.filename;
+          
+          // If displayName contains UUID, clean it up
+          if (displayName && displayName.includes('_')) {
+            // Remove UUID suffix (pattern: _xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+            displayName = displayName.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+            // Remove file extension
+            displayName = displayName.replace(/\.[^/.]+$/, '');
+            // Replace underscores with spaces for better readability
+            displayName = displayName.replace(/_/g, ' ');
+          }
+          
+          return {
+            id: item.id,
+            name: displayName || item.filename, // Fallback to filename if all else fails
+            file: item.file_url,
+            originalFile: originalFilename, // Store original filename with extension
+          };
+        });
 
         setJds(formattedJds);
       } catch (err:any) {
@@ -306,11 +336,23 @@ jd/${jdId}`, {
     const exists = prev.find(jd => jd.id === data.resume_id);
     if (exists) return prev;
 
+    // Clean the filename to remove UUID and extension
+    let displayName = data.filename;
+    if (displayName && displayName.includes('_')) {
+      // Remove UUID suffix (pattern: _xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+      displayName = displayName.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+      // Remove file extension
+      displayName = displayName.replace(/\.[^/.]+$/, '');
+      // Replace underscores with spaces for better readability
+      displayName = displayName.replace(/_/g, ' ');
+    }
+
     return [
       {
         id: data.resume_id,
-        name: data.filename,
+        name: displayName || data.filename,
         file: "",
+        originalFile: data.filename, // Store original filename with extension
       },
       ...prev,
     ];
@@ -335,25 +377,114 @@ jd/${jdId}`, {
       }
     if (!e.target.files) return;
 
-    const file = Array.from(e.target.files);
-
-    setTotalFiles(file.length);
-    setCompletedCount(0);
-    setProgressData({});
-    setShowProgressModal(true);
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
 
     const token = localStorage.getItem("token");
 
      if (!token) {
     handleSessionExpired();
-    setShowProgressModal(false);
+    setShowUploadModal(false);
     throw new Error("No token");
   }
 
+  // Check for duplicates by fetching existing JDs
+  let filesToUpload = files;
+  try {
+    const response = await fetch(
+      "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (response.status === 401) {
+      handleSessionExpired();
+      throw new Error("Unauthorized");
+    }
+
+    if (response.ok) {
+      const data = await response.json();
+      const existingJDs = data.jds || [];
+      
+      console.log("Existing JDs for duplicate check:", existingJDs);
+      
+      // Helper function to extract JD title from filename
+      const extractJDTitle = (filename: string) => {
+        let title = filename.replace(/\.[^/.]+$/, "").toLowerCase().trim();
+        
+        // If title contains UUID, remove it for better comparison
+        if (title.includes('_')) {
+          title = title.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+          title = title.replace(/_/g, ' ').trim();
+        }
+        
+        return title;
+      };
+
+      // Build a set of existing JD titles for efficient lookup
+      const existingJDTitles = new Set(
+        existingJDs
+          .map((jd: any) => {
+            // Try to get title from metadata, name, or filename
+            const jdTitle = 
+              jd.metadata?.title ||
+              jd.metadata?.name ||
+              jd.filename ||
+              "";
+            const extracted = extractJDTitle(jdTitle);
+            console.log(`Processing existing JD: "${jdTitle}" -> "${extracted}"`);
+            return extracted;
+          })
+          .filter((title: string) => title.length > 0) // Filter out empty titles
+      );
+
+      console.log("Existing JD titles set:", Array.from(existingJDTitles));
+
+      // Check for duplicates by comparing JD titles
+      const duplicateFiles = files.filter(file => {
+        const uploadedJDTitle = extractJDTitle(file.name);
+        console.log(`Checking uploaded file: "${file.name}" -> "${uploadedJDTitle}"`);
+        const isDuplicate = existingJDTitles.has(uploadedJDTitle);
+        console.log(`Is duplicate: ${isDuplicate}`);
+        return isDuplicate;
+      });
+
+      if (duplicateFiles.length > 0) {
+        // Filter out duplicates and continue with non-duplicate files
+        filesToUpload = files.filter(file => 
+          !duplicateFiles.some(dup => dup.name === file.name)
+        );
+        
+        toast.warning(
+          `Skipped duplicate JD(s): ${duplicateFiles.map(f => f.name).join(", ")}`
+        );
+        
+        // If all files are duplicates, show error and return
+        if (filesToUpload.length === 0) {
+          e.target.value = "";
+          setShowUploadModal(false);
+          return;
+        }
+      }
+    }
+  } catch (err: any) {
+    if (err.message !== "Unauthorized") {
+      console.error("Error checking for duplicates:", err);
+      // Continue with upload even if duplicate check fails
+    }
+  }
+
+    setTotalFiles(filesToUpload.length);
+    setCompletedCount(0);
+    setProgressData({});
+    setShowProgressModal(true);
 
     try {
       const formData = new FormData();
-      file.forEach((file) => {
+      filesToUpload.forEach((file) => {
         formData.append("files", file);
       });
 
@@ -387,6 +518,9 @@ jd/${jdId}`, {
   
       setShowProgressModal(false);
       }
+    } finally {
+      // Reset file input
+      e.target.value = "";
     }
   };
 
@@ -493,7 +627,7 @@ jd/${jdId}`, {
                 <div className="pdf-icon">📄</div>
 
                <div className="file-icon">
-  {jd.name.endsWith(".doc") || jd.name.endsWith(".docx") ? (
+  {getJDFileType(jd.originalFile) === "doc" ? (
     <div className="doc-icon">W</div>
   ) : (
     <div className="pdf-strip">PDF</div>
