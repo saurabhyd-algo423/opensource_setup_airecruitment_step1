@@ -153,11 +153,12 @@ const Navbar = () => {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="navbar">
-      {/* Logo */}
-      <div className="logo-section" onClick={() => navigate("/dashboard")}>
-        <img src={logo} alt="Logo" />
-      </div>
+    <>
+      <div className="navbar">
+        {/* Logo */}
+        <div className="logo-section" onClick={() => navigate("/dashboard")}>
+          <img src={logo} alt="Logo" />
+        </div>
 
       {/* Nav links */}
       <div className="nav-links">
@@ -270,6 +271,8 @@ const Navbar = () => {
         </button>
       </div>
     </div>
+    <div className="navbar-spacer" aria-hidden="true" />
+  </>
   );
 };
 

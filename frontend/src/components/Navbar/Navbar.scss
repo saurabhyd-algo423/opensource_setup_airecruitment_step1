@@ -7,28 +7,46 @@ $input-bg: #f1f5f9;
 $text-dark: #1e3a8a;
 $error-color: #dc2626;
 
+:root {
+  --navbar-height: 64px;
+}
+
+@media (max-width: 1250px) {
+  :root {
+    --navbar-height: 56px;
+  }
+}
+
 .navbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: $input-bg;
   padding: 12px 28px;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--navbar-height);
 
-  // border-radius: 12px;
-  // border: 1px solid rgba(0, 0, 0, 0.05);
-
-  // box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 1000;
+  left: 0;
+  right: 0;
+  z-index: 100;
 
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
 
   /* Logo */
   .logo-section {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+
     img {
       height: 40px;
+      width: auto;
+      display: block;
     }
   }
 
@@ -36,6 +54,7 @@ $error-color: #dc2626;
   .nav-links {
     display: flex;
     gap: 35px;
+    align-items: center;
 
     button {
       background: transparent;
@@ -48,6 +67,7 @@ $error-color: #dc2626;
       padding-bottom: 4px;
       transition: all 0.3s ease;
       outline: none;
+      white-space: nowrap;
 
       /* Hover underline animation */
       &::after {
@@ -288,4 +308,38 @@ $error-color: #dc2626;
   }
 }
 
-// }
+.navbar-spacer {
+  height: var(--navbar-height);
+  width: 100%;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1250px) {
+  .navbar {
+    padding: 8px 16px;
+
+    .logo-section img {
+      height: 34px;
+    }
+
+    .nav-links {
+      gap: 16px;
+
+      button {
+        font-size: 12px;
+        padding-bottom: 2px;
+      }
+    }
+
+    .right-actions {
+      gap: 8px;
+
+      .status-btn,
+      .logout-btn {
+        padding: 6px 10px;
+        font-size: 12.5px;
+        white-space: nowrap;
+      }
+    }
+  }
+}
