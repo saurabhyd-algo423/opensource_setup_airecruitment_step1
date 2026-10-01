@@ -213,22 +213,6 @@ body {
 }
 
 
-.copy-cell {
-  display: flex;
-  align-items: center;   // 🔥 this fixes vertical alignment
-  gap: 6px;
-}
-
-.copy-cell span {
-  display: inline-block;
-}
-
-.copy-icon {
-  cursor: pointer;
-  flex-shrink: 0;        // prevents icon from shrinking
-  vertical-align: middle; // extra safety
-}
-
 .avatar-passport {
   width: 50px;
   height: 50px;

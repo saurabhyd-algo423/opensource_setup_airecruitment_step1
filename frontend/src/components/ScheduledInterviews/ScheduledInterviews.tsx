@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FaCopy, FaSearch } from "react-icons/fa";
+import { FaSearch } from "react-icons/fa";
 import "./ScheduledInterviews.scss";
 import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
@@ -10,6 +10,8 @@ import InterviewModal from "../Modals/InterviewModal";
 import InterviewEmailModal from "../InterviewEmailModal/InterviewEmailModal";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
+import CandidateCell from "../CandidateCell/CandidateCell";
+import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 
 interface Candidate {
   id: string;
@@ -151,12 +153,6 @@ const ScheduledInterviews: React.FC = () => {
   };
 
   /* ================= HELPERS ================= */
-  const formatCandidateId = (id: string, start = 6, end = 3) => {
-    if (!id) return "";
-    if (id.length <= start + end) return id;
-    return `${id.slice(0, start)}...${id.slice(-end)}`;
-  };
-
   const handleCopy = (id: string, msg: string) => {
     navigator.clipboard.writeText(id);
     toast.success(msg);
@@ -208,10 +204,7 @@ const ScheduledInterviews: React.FC = () => {
           <thead>
             <tr>
               <th>Candidate Id</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Mob</th>
-              <th>Location</th>
+              <th>Candidate</th>
               <th>Resume</th>
               {isAdmin() && <th>Notify Candidate</th>}
               {isAdmin() && <th>Cancel Interview</th>}
@@ -221,23 +214,25 @@ const ScheduledInterviews: React.FC = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: "center" }}>Loading...</td>
+                <td colSpan={isAdmin() ? 5 : 3} style={{ textAlign: "center" }}>Loading...</td>
               </tr>
             ) : currentResumes.length > 0 ? (
               currentResumes.map((c) => (
                 <tr key={c.id}>
-                  <td className="copy-cell">
-                    <span>{formatCandidateId(c.id)}</span>
-                    <FaCopy
-                      className="copy-icon"
-                      onClick={() => handleCopy(c.id, "Candidate Id Copied")}
-                      title="Copy ID"
+                  <td>
+                    <CandidateIdCell
+                      id={c.id}
+                      onCopy={() => handleCopy(c.id, "Candidate Id Copied")}
                     />
                   </td>
-                  <td>{c.name}</td>
-                  <td>{c.email || "—"}</td>
-                  <td>{c.phone}</td>
-                  <td>{c.location}</td>
+                  <td>
+                    <CandidateCell
+                      name={c.name}
+                      email={c.email}
+                      mobile={c.phone}
+                      location={c.location}
+                    />
+                  </td>
                   <td>
                     <SplitButton
                       onView={() => {
@@ -274,7 +269,7 @@ const ScheduledInterviews: React.FC = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={8} style={{ textAlign: "center" }}>No interviews found</td>
+                <td colSpan={isAdmin() ? 5 : 3} style={{ textAlign: "center" }}>No interviews found</td>
               </tr>
             )}
           </tbody>

@@ -12,6 +12,7 @@ import InterviewReportDashboard from "./InterviewReportDashboard";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { isAdmin } from "../../utils/pii";
+import CandidateCell from "../CandidateCell/CandidateCell";
 
 
 /* ================= TYPES ================= */
@@ -52,6 +53,15 @@ interface ApiCandidate {
     soft_skills_average: number;
     overall_score: number;
   } | null;
+  metadata?: {
+    extracted_data?: {
+      contact?: {
+        email?: string;
+        phone?: string;
+        location?: string;
+      };
+    };
+  };
 }
 interface Candidate {
   id: string;
@@ -78,9 +88,9 @@ interface Candidate {
 const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
   id: item.id,
   name: item.candidate_name || "-",
-  email: item.evaluation?.candidateData?.email || "-",
-  mobile: "-",
-  location: item.evaluation?.candidateData?.location || "-",
+  email: item.evaluation?.candidateData?.email || item.metadata?.extracted_data?.contact?.email || "-",
+  mobile: item.metadata?.extracted_data?.contact?.phone || "-",
+  location: item.evaluation?.candidateData?.location || item.metadata?.extracted_data?.contact?.location || "-",
 
   resumeScore: item.evaluation?.technical_average || 0,
   interviewScore: item.evaluation?.overall_score || 0,
@@ -460,9 +470,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                   onChange={handleSelectAll}
                 />
               </th>}
-              <th>Name</th>
-              <th>Email</th>
-              <th>Location</th>
+              <th>Candidate</th>
               <th>Resume Score</th>
               <th>Interview Score</th>
               <th>Resume</th>
@@ -474,13 +482,13 @@ const handleDownloadAll = async (resumeIds: string[]) => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 6 : 5} style={{ textAlign: "center" }}>
                   Loading...
                 </td>
               </tr>
             ) : currentResumes.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 6 : 5} style={{ textAlign: "center" }}>
                   No completed candidates found
                 </td>
               </tr>
@@ -501,9 +509,14 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                     />
                   </td>}
 
-                  <td>{c.name}</td>
-                  <td>{c.email}</td>
-                  <td>{c.location}</td>
+                  <td>
+                    <CandidateCell
+                      name={c.name}
+                      email={c.email}
+                      mobile={c.mobile}
+                      location={c.location}
+                    />
+                  </td>
                   <td>{c.resumeScore}%</td>
                   <td>{c.interviewScore}%</td>
 

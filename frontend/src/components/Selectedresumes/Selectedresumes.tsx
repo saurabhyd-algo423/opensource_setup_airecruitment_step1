@@ -8,7 +8,6 @@ import {
   downloadJdFile,
 } from "../../utils/download";
 import "./Selectedresume.scss";
-import { FaCopy } from "react-icons/fa";
 
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { FaSearch } from "react-icons/fa";
@@ -16,6 +15,8 @@ import InterviewModal from "../Modals/InterviewModal";
 import { toast } from "react-toastify";
 import type { Avatar } from "./AvatarModal";
 import AvatarModal from "./AvatarModal";
+import CandidateCell from "../CandidateCell/CandidateCell";
+import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 import Lisa from "../../assets/Lisa.png";
 import Max from "../../assets/max.png";
 import Harry from "../../assets/Harry.png"
@@ -100,12 +101,6 @@ const isValidTeamsLink = (url: string) => {
   return regex.test(url);
 };
 
-
-const formatCandidateId = (id: string, start = 6, end = 3) => {
-  if (!id) return "";
-  if (id.length <= start + end) return id;
-  return `${id.slice(0, start)}...${id.slice(-end)}`;
-};
 
 const handleAvatarSubmit = async (avatar: Avatar) => {
   if (!isAdmin()) {
@@ -850,10 +845,7 @@ if (topPercent !== "") {
   /> 
 </th>}
                 <th>Candidate Id</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Mob. No</th>
-                <th>Location</th>
+                <th>Candidate</th>
                 <th>Resume Score</th>
                 <th>Resume</th>
                 {isAdmin() && <th>Select Avatar</th>}
@@ -881,20 +873,20 @@ if (topPercent !== "") {
                     />
                   </td>}
 
-                  <td className="copy-cell">
-  <span>{formatCandidateId(resume.id)}</span>
-  <FaCopy
-    className="copy-icon"
-    onClick={() => handleCopy(resume.id)}
-    title="Copy ID"
-  />
-</td>
-                  <td>{resume.name}</td>
-
-                  <td>{resume.email}</td>
-
-                  <td>{resume.phone}</td>
-                  <td>{resume.location}</td>
+                  <td>
+                    <CandidateIdCell
+                      id={resume.id}
+                      onCopy={() => handleCopy(resume.id)}
+                    />
+                  </td>
+                  <td>
+                    <CandidateCell
+                      name={resume.name}
+                      email={resume.email}
+                      mobile={resume.phone}
+                      location={resume.location}
+                    />
+                  </td>
 
                   <td
                     style={{
