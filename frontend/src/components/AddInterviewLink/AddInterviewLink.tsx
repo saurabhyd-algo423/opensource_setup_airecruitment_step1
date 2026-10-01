@@ -3,6 +3,7 @@ import InterviewLinkPopup from "./InterviewLinkPopup";
 import "./AddInterviewLink.scss";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
+import { downloadResumeFile } from "../../utils/download";
 import { useLocation } from "react-router-dom";
 
 /**
@@ -100,6 +101,7 @@ const AddInterviewLink: React.FC = () => {
       <PdfModal
         pdfUrl={selectedPdf}
         onClose={() => setSelectedPdf(null)}
+        onDownload={resume ? () => downloadResumeFile(String(resume.id), resume.name, resume.file) : undefined}
       />
 
     </div>

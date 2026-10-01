@@ -1,0 +1,111 @@
+$primary: #2563eb;
+$primary-hover: #1d4ed8;
+$primary-active: #1e40af;
+
+.split-button-container {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  background: $primary;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28), 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+  vertical-align: middle;
+  overflow: hidden;
+
+  &:hover {
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.38), 0 2px 4px rgba(0, 0, 0, 0.12);
+  }
+
+  &:focus-within {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  .split-btn-view {
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: $primary-hover;
+    }
+
+    &:active:not(:disabled) {
+      background: $primary-active;
+    }
+
+    &:focus-visible {
+      outline: none;
+      background: $primary-hover;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+
+  .split-btn-divider {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.45);
+    flex-shrink: 0;
+  }
+
+  .split-btn-download {
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    padding: 6px 9px;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: background 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: $primary-hover;
+    }
+
+    &:active:not(:disabled) {
+      background: $primary-active;
+    }
+
+    &:focus-visible {
+      outline: none;
+      background: $primary-hover;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .download-icon {
+      display: block;
+      transition: transform 0.15s ease;
+
+      &.downloading {
+        animation: split-btn-bounce 0.8s infinite alternate ease-in-out;
+      }
+    }
+  }
+}
+
+@keyframes split-btn-bounce {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(2px);
+  }
+}

@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef  } from "react";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
+import SplitButton from "../SplitButton/SplitButton";
+import {
+  downloadResumeFile,
+  downloadScreeningReportFile,
+  downloadJdFile,
+} from "../../utils/download";
 import "./Selectedresume.scss";
 import { FaCopy } from "react-icons/fa";
 
@@ -55,6 +61,7 @@ const SelectedResumes: React.FC = () => {
   /* STATES */
 
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -714,15 +721,17 @@ if (topPercent !== "") {
       Reject Selected ({selectedIds.length})
     </button>}
 
-    <button className="jd-btn"  onClick={() => {
-             
-            const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-              jd.file
-            )}&embedded=true`;
+    <button
+      className="jd-btn"
+      onClick={() => {
+        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+          jd.file
+        )}&embedded=true`;
 
-            setSelectedPdf(viewerUrl);
-
-          }}>
+        setSelectedPdf(viewerUrl);
+        setPdfDownloadAction(() => () => downloadJdFile(jdId || String(jd?.id || ""), jd?.name, jd?.file));
+      }}
+    >
       view JD
     </button>
 
@@ -844,7 +853,7 @@ if (topPercent !== "") {
                 <th>Mob. No</th>
                 <th>Location</th>
                 <th>Resume Score</th>
-                <th>View Resume</th>
+                <th>Resume</th>
                 {isAdmin() && <th>Select Avatar</th>}
                 {isAdmin() && <th>Schedule Interview</th>}
                 <th>Screening Report</th>
@@ -894,20 +903,19 @@ if (topPercent !== "") {
                   </td>
 
                   <td>
-
-                    <button
-                      className="view-btn"
-                      onClick={() => {
-    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-      resume.file
-    )}&embedded=true`;
-
-    setSelectedPdf(viewerUrl);
-  }}
-                    >
-                      View
-                    </button>
-
+                    <SplitButton
+                      onView={() => {
+                        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+                          resume.file
+                        )}&embedded=true`;
+                        setSelectedPdf(viewerUrl);
+                        setPdfDownloadAction(
+                          () => () => downloadResumeFile(resume.id, resume.name, resume.file)
+                        );
+                      }}
+                      onDownload={() => downloadResumeFile(resume.id, resume.name, resume.file)}
+                      downloadAriaLabel={`Download resume for ${resume.name}`}
+                    />
                   </td>
 
   {isAdmin() && <td>
@@ -933,18 +941,19 @@ if (topPercent !== "") {
 
                   </td>}
                   <td>
-                    <button
-                      className="filter-btn"
-                      onClick={() => {
-    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-      resume.reportLink
-    )}&embedded=true`;
-
-    setSelectedPdf(viewerUrl);
-  }}
-                    >
-                      Report
-                    </button>
+                    <SplitButton
+                      onView={() => {
+                        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+                          resume.reportLink
+                        )}&embedded=true`;
+                        setSelectedPdf(viewerUrl);
+                        setPdfDownloadAction(
+                          () => () => downloadScreeningReportFile(resume.id, resume.name, resume.reportLink)
+                        );
+                      }}
+                      onDownload={() => downloadScreeningReportFile(resume.id, resume.name, resume.reportLink)}
+                      downloadAriaLabel={`Download screening report for ${resume.name}`}
+                    />
                   </td>
 
                 </tr>
@@ -1007,15 +1016,13 @@ if (topPercent !== "") {
 
       {/* PDF MODAL */}
 
-
       <PdfModal
         pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
-      />
-
-<PdfModal
-        pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
+        onClose={() => {
+          setSelectedPdf(null);
+          setPdfDownloadAction(null);
+        }}
+        onDownload={pdfDownloadAction || undefined}
       /> 
 <InterviewModal
   isOpen={showModal}

@@ -4,6 +4,8 @@ import "./ScheduledInterviews.scss";
 import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import PdfModal from "../Modals/Pdfmodal";
+import SplitButton from "../SplitButton/SplitButton";
+import { downloadResumeFile } from "../../utils/download";
 import InterviewModal from "../Modals/InterviewModal";
 import InterviewEmailModal from "../InterviewEmailModal/InterviewEmailModal";
 import { toast } from "react-toastify";
@@ -25,6 +27,7 @@ const ScheduledInterviews: React.FC = () => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedCandidate] = useState<Candidate | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -208,7 +211,7 @@ const ScheduledInterviews: React.FC = () => {
               <th>Email</th>
               <th>Mob</th>
               <th>Location</th>
-              <th>View Resume</th>
+              <th>Resume</th>
               {isAdmin() && <th>Notify Candidate</th>}
               {isAdmin() && <th>Cancel Interview</th>}
             </tr>
@@ -235,15 +238,15 @@ const ScheduledInterviews: React.FC = () => {
                   <td>{c.phone}</td>
                   <td>{c.location}</td>
                   <td>
-                    <button
-                      className="view-btn"
-                      onClick={() => {
+                    <SplitButton
+                      onView={() => {
                         const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(c.file)}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setPdfDownloadAction(() => () => downloadResumeFile(c.id, c.name, c.file));
                       }}
-                    >
-                      View
-                    </button>
+                      onDownload={() => downloadResumeFile(c.id, c.name, c.file)}
+                      downloadAriaLabel={`Download resume for ${c.name}`}
+                    />
                   </td>
                   {isAdmin() && (
                     <td>
@@ -322,7 +325,14 @@ const ScheduledInterviews: React.FC = () => {
         </div>
       )}
 
-      <PdfModal pdfUrl={selectedPdf} onClose={() => setSelectedPdf(null)} />
+      <PdfModal
+        pdfUrl={selectedPdf}
+        onClose={() => {
+          setSelectedPdf(null);
+          setPdfDownloadAction(null);
+        }}
+        onDownload={pdfDownloadAction || undefined}
+      />
     </div>
   );
 };

@@ -1,12 +1,34 @@
+import { useState } from "react";
+import { LuDownload } from "react-icons/lu";
 import "./Pdfmodal.scss";
 
 interface PdfModalProps {
   pdfUrl: string | null;
   onClose: () => void;
+  onDownload?: () => Promise<unknown> | void;
+  downloadFileName?: string;
+  title?: string;
 }
 
-const PdfModal = ({ pdfUrl, onClose }: PdfModalProps) => {
+const PdfModal = ({
+  pdfUrl,
+  onClose,
+  onDownload,
+  title = "Document PDF",
+}: PdfModalProps) => {
+  const [downloading, setDownloading] = useState(false);
+
   if (!pdfUrl) return null;
+
+  const handleDownload = async () => {
+    if (!onDownload || downloading) return;
+    try {
+      setDownloading(true);
+      await onDownload();
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="pdf-modal-overlay" onClick={onClose}>
@@ -14,13 +36,35 @@ const PdfModal = ({ pdfUrl, onClose }: PdfModalProps) => {
         className="pdf-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="close-btn" onClick={onClose}>
-          ✖
-        </button>
+        <div className="pdf-modal-actions">
+          {onDownload && (
+            <button
+              type="button"
+              className="modal-download-btn"
+              onClick={handleDownload}
+              disabled={downloading}
+              aria-label="Download document"
+              title="Download document"
+            >
+              <LuDownload size={14} className={downloading ? "downloading" : ""} />
+              <span>{downloading ? "Downloading..." : "Download"}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="close-btn"
+            onClick={onClose}
+            aria-label="Close"
+            title="Close"
+          >
+            ✖
+          </button>
+        </div>
 
         <iframe
           src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-          title="Resume PDF"
+          title={title}
           className="pdf-frame"
         />
       </div>
@@ -29,3 +73,4 @@ const PdfModal = ({ pdfUrl, onClose }: PdfModalProps) => {
 };
 
 export default PdfModal;
+

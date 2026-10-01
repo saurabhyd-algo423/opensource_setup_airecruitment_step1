@@ -3,6 +3,11 @@ import { FaSearch } from "react-icons/fa";
 import "./Evaluation.scss";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
+import SplitButton from "../SplitButton/SplitButton";
+import {
+  downloadResumeFile,
+  downloadInterviewReportFile,
+} from "../../utils/download";
 import InterviewReportDashboard from "./InterviewReportDashboard";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
@@ -104,6 +109,7 @@ const Evaluation: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [selectedCandidate, setSelectedCandidate] =
     useState<Candidate | null>(null);
 
@@ -460,7 +466,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
               <th>Interview Score</th>
               <th>Resume</th>
               {/* <th>Interview</th> */}
-              <th>Report</th>
+              <th>Interview Report</th>
             </tr>
           </thead>
 
@@ -501,18 +507,17 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                   <td>{c.interviewScore}%</td>
 
                   <td>
-                    <button
-                      className="view-btn"
-                      onClick={() => {
-    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-      c.resumeUrl
-    )}&embedded=true`;
-
-    setSelectedPdf(viewerUrl);
-  }}
-                    >
-                      View
-                    </button>
+                    <SplitButton
+                      onView={() => {
+                        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+                          c.resumeUrl
+                        )}&embedded=true`;
+                        setSelectedPdf(viewerUrl);
+                        setPdfDownloadAction(() => () => downloadResumeFile(c.id, c.name, c.resumeUrl));
+                      }}
+                      onDownload={() => downloadResumeFile(c.id, c.name, c.resumeUrl)}
+                      downloadAriaLabel={`Download resume for ${c.name}`}
+                    />
                   </td>
 
                   {/* <td>
@@ -526,18 +531,17 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                   </td> */}
 
                   <td>
-                    <button
-                      className="done-btn"
-                      onClick={() => {
-    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-      c.reportUrl
-    )}&embedded=true`;
-
-    setSelectedPdf(viewerUrl);
-  }}
-                    >
-                      Report
-                    </button>
+                    <SplitButton
+                      onView={() => {
+                        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+                          c.reportUrl
+                        )}&embedded=true`;
+                        setSelectedPdf(viewerUrl);
+                        setPdfDownloadAction(() => () => downloadInterviewReportFile(c.id, c.name, c.reportUrl));
+                      }}
+                      onDownload={() => downloadInterviewReportFile(c.id, c.name, c.reportUrl)}
+                      downloadAriaLabel={`Download interview report for ${c.name}`}
+                    />
                   </td>
                 </tr>
               ))
@@ -614,7 +618,11 @@ softSkillsQualitative:
 
       <PdfModal
         pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
+        onClose={() => {
+          setSelectedPdf(null);
+          setPdfDownloadAction(null);
+        }}
+        onDownload={pdfDownloadAction || undefined}
       />
     </div>
   );

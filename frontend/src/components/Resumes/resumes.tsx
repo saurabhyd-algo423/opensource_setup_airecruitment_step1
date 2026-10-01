@@ -3,6 +3,7 @@ import "../Style/jd.scss";
 import { FaTrash, FaSearch } from "react-icons/fa";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
+import { downloadResumeFile } from "../../utils/download";
 import { toast } from "react-toastify";
 import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +32,7 @@ const [filterSearch, setFilterSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [animate, setAnimate] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [fetchLoading, setFetchLoading] = useState<boolean>(true);
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -703,6 +705,7 @@ const overallProgress =
     )}&embedded=true`;
 
     setSelectedPdf(viewerUrl);
+    setPdfDownloadAction(() => () => downloadResumeFile(resume.id, resume.name, resume.file));
               }}
             >
               <div className="pdf-card">
@@ -793,7 +796,11 @@ const overallProgress =
       {/* PDF Modal */}
       <PdfModal  
         pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
+        onClose={() => {
+          setSelectedPdf(null);
+          setPdfDownloadAction(null);
+        }}
+        onDownload={pdfDownloadAction || undefined}
       />
     </div>
   );

@@ -50,6 +50,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 
@@ -499,6 +500,49 @@ def get_resume(resume_id: str, user=Depends(verify_token)):
     raise HTTPException(status_code=404, detail="Resume not found")
 
 
+def _sanitize_filename_part(text: str, default: str = "document") -> str:
+    if not text:
+        return default
+    cleaned = re.sub(r'[\s_]+', '_', re.sub(r'[^\w\-]', '_', text.strip())).strip('_')
+    return cleaned or default
+
+
+@app.get("/resume/{resume_id}/download")
+def download_resume(resume_id: str, user=Depends(verify_token)):
+    resume = get_resume_cosmos(resume_id)
+    try:
+        filename = blob_service.get_resume_filename(resume_id)
+        if not filename:
+            raise HTTPException(status_code=404, detail="Resume file not found")
+        file_bytes = blob_service.get_file_from_resume(filename)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"Error reading resume file: {str(e)}")
+
+    candidate_name = "Candidate"
+    if resume:
+        metadata = resume.get("metadata", {})
+        extracted_data = metadata.get("extracted_data", {})
+        candidate_name = (
+            extracted_data.get("candidate_name")
+            or extracted_data.get("contact", {}).get("name")
+            or metadata.get("name")
+            or "Candidate"
+        )
+
+    safe_name = _sanitize_filename_part(candidate_name, "Candidate")
+    ext = os.path.splitext(filename)[1].lower() or ".pdf"
+    download_filename = f"{safe_name}_Resume{ext}"
+    media_type, _ = mimetypes.guess_type(filename)
+
+    return Response(
+        content=file_bytes,
+        media_type=media_type or "application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{download_filename}"'}
+    )
+
+
 @app.get("/resumes/by-jd/{jd_id}")
 def get_resumes_by_jd_endpoint(jd_id: str, user=Depends(verify_token)):
     jd = get_jd_cosmos(jd_id)
@@ -751,6 +795,32 @@ def get_jd(jd_id: str, user=Depends(verify_token)):
         return {"id": jd_id, "metadata": {}, "recruiter_comments": None, "file_url": file_url, "source": "blob_only", "message": "JD exists in blob but metadata not found"}
     
     raise HTTPException(status_code=404, detail="Job description not found")
+
+
+@app.get("/jd/{jd_id}/download")
+def download_jd(jd_id: str, user=Depends(verify_token)):
+    jd = get_jd_cosmos(jd_id)
+    try:
+        filename = blob_service.get_jd_filename(jd_id)
+        if not filename:
+            raise HTTPException(status_code=404, detail="Job description file not found")
+        file_bytes = blob_service.get_file_from_jd(filename)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"Error reading JD file: {str(e)}")
+
+    role = _jd_display_name(jd_id, jd) or (jd.get("metadata", {}) if jd else {}).get("title") or "Role"
+    safe_role = _sanitize_filename_part(role, "Role")
+    ext = os.path.splitext(filename)[1].lower() or ".pdf"
+    download_filename = f"{safe_role}_JD{ext}"
+    media_type, _ = mimetypes.guess_type(filename)
+
+    return Response(
+        content=file_bytes,
+        media_type=media_type or "application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{download_filename}"'}
+    )
 
 
 @app.delete("/resume/{resume_id}")
@@ -1086,6 +1156,46 @@ def get_jd_candidates_status(jd_id: str, user=Depends(verify_token)):
     }
 
 
+@app.get("/screening-report/{resume_id}/download")
+def download_screening_report(resume_id: str, user=Depends(verify_token)):
+    report_filename = f"{resume_id}_screening_report.pdf"
+    file_bytes = None
+    try:
+        file_bytes = blob_service.get_file_from_screening_reports(report_filename)
+    except Exception:
+        try:
+            all_files = blob_service.list_screening_reports_files()
+            matching = [f for f in all_files if resume_id in f and f.endswith(".pdf")]
+            if matching:
+                file_bytes = blob_service.get_file_from_screening_reports(matching[0])
+        except Exception:
+            pass
+
+    if not file_bytes:
+        raise HTTPException(status_code=404, detail="Screening report not found")
+
+    candidate_name = "Candidate"
+    resume = get_resume_cosmos(resume_id)
+    if resume:
+        metadata = resume.get("metadata", {})
+        extracted_data = metadata.get("extracted_data", {})
+        candidate_name = (
+            extracted_data.get("candidate_name")
+            or extracted_data.get("contact", {}).get("name")
+            or metadata.get("name")
+            or "Candidate"
+        )
+
+    safe_name = _sanitize_filename_part(candidate_name, "Candidate")
+    download_filename = f"{safe_name}_Screening_Report.pdf"
+
+    return Response(
+        content=file_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{download_filename}"'}
+    )
+
+
 @app.post("/download-resumes")
 async def download_resumes_post(resume_ids: List[str], user=Depends(require_admin)):
     if not resume_ids:
@@ -1259,6 +1369,73 @@ async def download_evaluation_reports(resume_ids: List[str], user=Depends(requir
         content=zip_buffer.getvalue(),
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="evaluation_reports_{len(valid_reports)}.zip"'}
+    )
+
+
+@app.get("/interview-report/{resume_id}/download")
+@app.get("/evaluation/{resume_id}/download")
+def download_interview_report(resume_id: str, user=Depends(verify_token)):
+    evaluation = get_evaluation(resume_id)
+    if not evaluation:
+        raise HTTPException(status_code=404, detail="No evaluation found for this candidate")
+
+    file_bytes = None
+    pdf_blob_name = evaluation.get("pdf_blob_name")
+
+    if pdf_blob_name:
+        try:
+            file_bytes = blob_service.get_file_from_interview_container(pdf_blob_name)
+        except Exception:
+            pass
+
+    if not file_bytes:
+        pdf_blob_url = evaluation.get("pdf_blob_url")
+        if pdf_blob_url:
+            try:
+                container_marker = "/interview-files/"
+                if container_marker in pdf_blob_url:
+                    blob_path = pdf_blob_url.split(container_marker)[1].split("?")[0]
+                    file_bytes = blob_service.get_file_from_interview_container(blob_path)
+            except Exception:
+                pass
+
+    if not file_bytes:
+        try:
+            all_files = blob_service.list_interview_files()
+            matching = [
+                f for f in all_files
+                if resume_id in f and f.endswith(".pdf") and "evaluation" in f.lower()
+            ]
+            if matching:
+                matching.sort(reverse=True)
+                file_bytes = blob_service.get_file_from_interview_container(matching[0])
+        except Exception:
+            pass
+
+    if not file_bytes:
+        raise HTTPException(status_code=404, detail="Interview evaluation report file not found")
+
+    candidate_name = "Candidate"
+    resume = get_resume_cosmos(resume_id)
+    if resume:
+        metadata = resume.get("metadata", {})
+        extracted_data = metadata.get("extracted_data", {})
+        candidate_name = (
+            extracted_data.get("candidate_name")
+            or extracted_data.get("contact", {}).get("name")
+            or metadata.get("name")
+            or "Candidate"
+        )
+    elif evaluation.get("candidateData", {}).get("name"):
+        candidate_name = evaluation["candidateData"]["name"]
+
+    safe_name = _sanitize_filename_part(candidate_name, "Candidate")
+    download_filename = f"{safe_name}_Interview_Report.pdf"
+
+    return Response(
+        content=file_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{download_filename}"'}
     )
 
 
