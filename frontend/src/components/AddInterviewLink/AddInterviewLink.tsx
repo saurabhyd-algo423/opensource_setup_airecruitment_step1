@@ -29,6 +29,7 @@ const AddInterviewLink: React.FC = () => {
 
   // State to control PDF preview modal
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
 
   /**
    * Handles submission of interview link
@@ -51,7 +52,10 @@ const AddInterviewLink: React.FC = () => {
         {/* Resume card that opens file preview on click */}
         <div
           className="jd-card"
-          onClick={() => setSelectedPdf(resume?.file)}
+          onClick={() => {
+            setSelectedPdf(resume?.file);
+            setSelectedPdfTitle(resume?.name || "Resume");
+          }}
         >
 
           {/* File preview container */}
@@ -100,7 +104,11 @@ const AddInterviewLink: React.FC = () => {
       {/* PDF preview modal */}
       <PdfModal
         pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
+        title={selectedPdfTitle}
+        onClose={() => {
+          setSelectedPdf(null);
+          setSelectedPdfTitle("");
+        }}
         onDownload={resume ? () => downloadResumeFile(String(resume.id), resume.name, resume.file) : undefined}
       />
 

@@ -61,6 +61,7 @@ const SelectedResumes: React.FC = () => {
   /* STATES */
 
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [search, setSearch] = useState("");
@@ -729,6 +730,7 @@ if (topPercent !== "") {
         )}&embedded=true`;
 
         setSelectedPdf(viewerUrl);
+        setSelectedPdfTitle(`Job Description: ${jd?.name || "JD"}`);
         setPdfDownloadAction(() => () => downloadJdFile(jdId || String(jd?.id || ""), jd?.name, jd?.file));
       }}
     >
@@ -909,6 +911,7 @@ if (topPercent !== "") {
                           resume.file
                         )}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Resume: ${resume.name}`);
                         setPdfDownloadAction(
                           () => () => downloadResumeFile(resume.id, resume.name, resume.file)
                         );
@@ -947,6 +950,7 @@ if (topPercent !== "") {
                           resume.reportLink
                         )}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Screening Report: ${resume.name}`);
                         setPdfDownloadAction(
                           () => () => downloadScreeningReportFile(resume.id, resume.name, resume.reportLink)
                         );
@@ -1018,8 +1022,10 @@ if (topPercent !== "") {
 
       <PdfModal
         pdfUrl={selectedPdf}
+        title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);
+          setSelectedPdfTitle("");
           setPdfDownloadAction(null);
         }}
         onDownload={pdfDownloadAction || undefined}

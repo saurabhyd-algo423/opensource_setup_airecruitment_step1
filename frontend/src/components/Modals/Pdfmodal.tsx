@@ -36,30 +36,33 @@ const PdfModal = ({
         className="pdf-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pdf-modal-actions">
-          {onDownload && (
+        <div className="pdf-modal-header">
+          <h2 className="pdf-modal-title">{title}</h2>
+          <div className="pdf-modal-actions">
+            {onDownload && (
+              <button
+                type="button"
+                className="modal-download-btn"
+                onClick={handleDownload}
+                disabled={downloading}
+                aria-label="Download document"
+                title="Download document"
+              >
+                <LuDownload size={14} className={downloading ? "downloading" : ""} />
+                <span>{downloading ? "Downloading..." : "Download"}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              className="modal-download-btn"
-              onClick={handleDownload}
-              disabled={downloading}
-              aria-label="Download document"
-              title="Download document"
+              className="pdf-modal-close-btn"
+              onClick={onClose}
+              aria-label="Close"
+              title="Close"
             >
-              <LuDownload size={14} className={downloading ? "downloading" : ""} />
-              <span>{downloading ? "Downloading..." : "Download"}</span>
+              ✖
             </button>
-          )}
-
-          <button
-            type="button"
-            className="close-btn"
-            onClick={onClose}
-            aria-label="Close"
-            title="Close"
-          >
-            ✖
-          </button>
+          </div>
         </div>
 
         <iframe

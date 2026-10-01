@@ -27,6 +27,7 @@ const ScheduledInterviews: React.FC = () => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedCandidate] = useState<Candidate | null>(null);
@@ -242,6 +243,7 @@ const ScheduledInterviews: React.FC = () => {
                       onView={() => {
                         const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(c.file)}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Resume: ${c.name}`);
                         setPdfDownloadAction(() => () => downloadResumeFile(c.id, c.name, c.file));
                       }}
                       onDownload={() => downloadResumeFile(c.id, c.name, c.file)}
@@ -327,8 +329,10 @@ const ScheduledInterviews: React.FC = () => {
 
       <PdfModal
         pdfUrl={selectedPdf}
+        title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);
+          setSelectedPdfTitle("");
           setPdfDownloadAction(null);
         }}
         onDownload={pdfDownloadAction || undefined}

@@ -32,6 +32,7 @@ const [filterSearch, setFilterSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [animate, setAnimate] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [fetchLoading, setFetchLoading] = useState<boolean>(true);
   const [showProgressModal, setShowProgressModal] = useState(false);
@@ -705,6 +706,7 @@ const overallProgress =
     )}&embedded=true`;
 
     setSelectedPdf(viewerUrl);
+    setSelectedPdfTitle(`Resume: ${resume.name}`);
     setPdfDownloadAction(() => () => downloadResumeFile(resume.id, resume.name, resume.file));
               }}
             >
@@ -796,8 +798,10 @@ const overallProgress =
       {/* PDF Modal */}
       <PdfModal  
         pdfUrl={selectedPdf}
+        title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);
+          setSelectedPdfTitle("");
           setPdfDownloadAction(null);
         }}
         onDownload={pdfDownloadAction || undefined}

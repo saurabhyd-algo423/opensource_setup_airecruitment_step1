@@ -109,6 +109,7 @@ const Evaluation: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
+  const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
   const [selectedCandidate, setSelectedCandidate] =
     useState<Candidate | null>(null);
@@ -513,6 +514,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                           c.resumeUrl
                         )}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Resume: ${c.name}`);
                         setPdfDownloadAction(() => () => downloadResumeFile(c.id, c.name, c.resumeUrl));
                       }}
                       onDownload={() => downloadResumeFile(c.id, c.name, c.resumeUrl)}
@@ -537,6 +539,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                           c.reportUrl
                         )}&embedded=true`;
                         setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Interview Report: ${c.name}`);
                         setPdfDownloadAction(() => () => downloadInterviewReportFile(c.id, c.name, c.reportUrl));
                       }}
                       onDownload={() => downloadInterviewReportFile(c.id, c.name, c.reportUrl)}
@@ -618,8 +621,10 @@ softSkillsQualitative:
 
       <PdfModal
         pdfUrl={selectedPdf}
+        title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);
+          setSelectedPdfTitle("");
           setPdfDownloadAction(null);
         }}
         onDownload={pdfDownloadAction || undefined}

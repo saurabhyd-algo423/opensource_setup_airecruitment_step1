@@ -18,15 +18,42 @@
   border-radius: 8px;
   position: relative;
   padding: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
-.pdf-frame {
+.pdf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 8px;
+  flex: 0 0 auto;
+}
+
+.pdf-modal-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-modal .pdf-frame {
   width: 100%;
-  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
   border: none;
 }
 
-.close-btn {
+.pdf-modal-actions .pdf-modal-close-btn {
+  position: static;
+  flex: 0 0 auto;
   background: #dc2626;
   color: white;
   border: none;
@@ -46,13 +73,10 @@
 }
 
 .pdf-modal-actions {
-  position: absolute;
-  top: 8px;
-  right: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 10;
+  flex: 0 0 auto;
 
   .modal-download-btn {
     background: #2563eb;
