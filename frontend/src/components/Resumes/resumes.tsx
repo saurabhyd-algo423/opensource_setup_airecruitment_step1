@@ -97,11 +97,7 @@ const navigate = useNavigate();
 
       setJds(data.jds);
       console.log(data.jds);
-
-      // Set first JD as default filter
-      if (data.jds.length > 0) {
-        setFilterJd(data.jds[0].id);
-      }
+      // filterJd stays "" (All JDs) — resumes are fetched below
 
     } catch (err:any) {
       if (err.message !== "Unauthorized") {
@@ -139,52 +135,67 @@ useEffect(() => {
   /* ---------------- FETCH RESUMES ---------------- */
   useEffect(() => {
   const fetchResumesByJd = async () => {
-    if (!filterJd) return;
-
     const token = localStorage.getItem("token");
-
     setFetchLoading(true);
 
+    const mapItem = (item: any): Resume => ({
+      id: item.id,
+      name:
+        item.metadata?.candidate_name ||
+        item.metadata?.name ||
+        item.filename ||
+        "Unknown",
+      file: item.file_url,
+      jd_id: item.jd_id,
+      originalFile: item.metadata?.source_file || "",
+      resumeUploadedAt: item.resume_uploaded_at || null,
+    });
+
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/resumes/by-jd/${filterJd}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      if (!filterJd) {
+        // ── All JDs: fetch every JD in parallel ──
+        if (jds.length === 0) {
+          // JDs haven't loaded yet; wait for the next effect run
+          setFetchLoading(false);
+          return;
         }
-      );
-
-      const data = await response.json();
-         
-       if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    } 
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Failed to fetch resumes");
+        const results = await Promise.allSettled(
+          jds.map((jd) =>
+            fetch(`${API_BASE_URL}/resumes/by-jd/${jd.id}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }).then(async (res) => {
+              if (res.status === 401) { handleSessionExpired(); throw new Error("Unauthorized"); }
+              if (!res.ok) return [];
+              const d = await res.json();
+              return (d.resumes || []).map(mapItem);
+            })
+          )
+        );
+        const merged: Resume[] = [];
+        const seen = new Set<string>();
+        for (const r of results) {
+          if (r.status === "fulfilled") {
+            for (const resume of r.value) {
+              if (!seen.has(resume.id)) { seen.add(resume.id); merged.push(resume); }
+            }
+          }
+        }
+        setResumes(merged);
+      } else {
+        // ── Specific JD ──
+        const response = await fetch(
+          `${API_BASE_URL}/resumes/by-jd/${filterJd}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const data = await response.json();
+        if (response.status === 401) { handleSessionExpired(); throw new Error("Unauthorized"); }
+        if (!response.ok) throw new Error(data.detail || "Failed to fetch resumes");
+        setResumes((data.resumes || []).map(mapItem));
       }
-
-      const formattedResumes: Resume[] = data.resumes.map((item: any) => ({
-        id: item.id,
-        name:
-          item.metadata?.candidate_name ||
-          item.metadata?.name ||
-          item.filename,
-        file: item.file_url,
-        jd_id: item.jd_id,
-        originalFile: item.metadata?.source_file || "",
-        resumeUploadedAt: item.resume_uploaded_at || null,
-      }));
-
-      setResumes(formattedResumes);
-
-    } catch (err:any) {
+    } catch (err: any) {
       if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  
-      setResumes([]); // reset if error
+        toast.error(err.message);
+        setResumes([]);
       }
     } finally {
       setFetchLoading(false);
@@ -192,7 +203,7 @@ useEffect(() => {
   };
 
   fetchResumesByJd();
-}, [filterJd]); // DEPENDS ON JD
+}, [filterJd, jds]); // re-run when jds list loads or filter changes
 
 
 const getFileType = (url: string, originalFile: string) => {
@@ -267,7 +278,7 @@ const getFileType = (url: string, originalFile: string) => {
         });
       }
 
-     if (data.stage === "completed" && data.jd_id === filterJd) {
+     if (data.stage === "completed" && (!filterJd || data.jd_id === filterJd)) {
   setResumes((prev) => [
     {
       id: data.resume_id,
@@ -563,7 +574,7 @@ const overallProgress =
     className="filter-btn"
     onClick={() => setShowFilterDropdown((prev) => !prev)}
   >
-    {jds.find((jd) => jd.id === filterJd)?.filename || "Filter JD"}
+    {filterJd ? (jds.find((jd) => jd.id === filterJd)?.filename || "Filter JD") : "All JDs"}
   </button>
 
   {showFilterDropdown && (
@@ -580,8 +591,22 @@ const overallProgress =
         />
       </div>
 
-      {/* 📄 List */}
-      {filteredFilterJds.length === 0 ? (
+      {/* 📄 List — "All JDs" always at top, hidden when searching */}
+      {!filterSearch && (
+        <div
+          className={`dropdown-item ${filterJd === "" ? "active" : ""}`}
+          onClick={() => {
+            setFilterJd("");
+            setShowFilterDropdown(false);
+            setFilterSearch("");
+            setCurrentPage(1);
+          }}
+        >
+          All JDs
+        </div>
+      )}
+
+      {filteredFilterJds.length === 0 && filterSearch ? (
         <div className="no-jd">No JD found</div>
       ) : (
         filteredFilterJds.map((jd) => (

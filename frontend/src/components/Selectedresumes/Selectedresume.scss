@@ -18,62 +18,51 @@ body {
   box-sizing: border-box;
 }
 
-/* SCREENING JD HEADER BOX */
-.screening-jd-header-box {
-  width: 95%;
-  margin: 20px auto 0;
-  background: white;
-  border-radius: 10px;
-  padding: 16px 24px;
-  display: flex;
-  justify-content: space-between;
+/* INLINE JD BOX (inside toolbar row) */
+.screening-jd-inline-box {
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
-  box-sizing: border-box;
+  gap: 8px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 5px 10px 5px 12px;
+  flex-shrink: 0;
 
-  .screening-jd-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .screening-jd-label {
+  .sijb-label {
     font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #64748b;
+    font-weight: 500;
+    color: #94a3b8;
+    white-space: nowrap;
   }
 
-  .screening-jd-title {
-    font-size: 18px;
+  .sijb-role {
+    font-size: 13px;
     font-weight: 700;
-    color: $text-dark;
-    overflow-wrap: anywhere;
+    color: $primary;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .screening-view-jd-btn {
+  .sijb-view-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     background: $primary;
     color: white;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 8px 18px;
-    border-radius: 8px;
+    padding: 4px 12px;
+    border-radius: 6px;
     border: none;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
-    transition: all 0.2s ease;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
       background: $primary-dark;
-      box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
-      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
     }
 
     &:focus-visible {
@@ -87,14 +76,17 @@ body {
 .selected-header {
   width: 95%;
   display: flex;
-  justify-content: space-between; // pushes left & right
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin: 16px auto 20px;
 }
 
 /* LEFT SIDE */
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }

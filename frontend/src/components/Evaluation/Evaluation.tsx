@@ -216,15 +216,15 @@ const Evaluation: React.FC = () => {
 
 
   const handleSessionExpired = () => {
-  localStorage.removeItem("token");
+    localStorage.removeItem("token");
 
-  toast.error("Session expired. Please login again.");
+    toast.error("Session expired. Please login again.");
 
-  setTimeout(() => {
-    navigate("/");
-  }, 1500); // give toast time to show
-};
-    useEffect(() => {
+    setTimeout(() => {
+      navigate("/");
+    }, 1500); // give toast time to show
+  };
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
         filterRef.current &&
@@ -233,9 +233,9 @@ const Evaluation: React.FC = () => {
         setShowFilter(false);
       }
     };
-  
+
     document.addEventListener("mousedown", handleClickOutside);
-  
+
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
@@ -244,11 +244,11 @@ const Evaluation: React.FC = () => {
   useEffect(() => {
     const fetchCompletedCandidates = async () => {
       const token = localStorage.getItem("token");
-      
-        if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
+
+      if (!token) {
+        handleSessionExpired();
+        throw new Error("No token");
+      }
 
       try {
         setLoading(true);
@@ -262,10 +262,10 @@ const Evaluation: React.FC = () => {
           }
         );
 
-         if (res.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
+        if (res.status === 401) {
+          handleSessionExpired();
+          throw new Error("Unauthorized");
+        }
 
         if (!res.ok) {
           throw new Error("Failed to fetch completed candidates");
@@ -273,16 +273,16 @@ const Evaluation: React.FC = () => {
 
         const raw = await res.json();
 
-const mapped = (raw.resumes || [])
-  .filter((item: ApiCandidate) => item.evaluation !== null)
-  .map(mapApiToCandidate);
+        const mapped = (raw.resumes || [])
+          .filter((item: ApiCandidate) => item.evaluation !== null)
+          .map(mapApiToCandidate);
 
-setCandidates(mapped);
+        setCandidates(mapped);
 
       } catch (err: any) {
         if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
+          toast.error(err.message);
+        }
       } finally {
         setLoading(false);
       }
@@ -292,90 +292,90 @@ setCandidates(mapped);
   }, [navigate]);
 
 
-   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-  
-      if (value === "") {
-        setRowsPerPage(0); // allow empty while typing
-        return;
-      }
-  
-      const num = Number(value);
-  
-      if (!isNaN(num)) {
-        setRowsPerPage(num);
-        setCurrentPage(1);
-      }
-    };
-  /* ================= DOWNLOAD ================= */
+  const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
 
-const handleDownloadAll = async (resumeIds: string[]) => {
-  if (!isAdmin()) {
-    toast.error("Only admins can download evaluation reports.");
-    return;
-  }
-  try {
-    setIsDownloading(true);
-    const token = localStorage.getItem("token");
-
-    const res = await fetch(`${API_BASE_URL}/download-evaluation-reports`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(resumeIds),
-    });
-
-    // 🚨 handle session expiry
-    if (res.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/";
+    if (value === "") {
+      setRowsPerPage(0); // allow empty while typing
       return;
     }
 
-    if (!res.ok) {
-      throw new Error("Download failed");
+    const num = Number(value);
+
+    if (!isNaN(num)) {
+      setRowsPerPage(num);
+      setCurrentPage(1);
     }
+  };
+  /* ================= DOWNLOAD ================= */
 
-    // 📦 get file
-    const blob = await res.blob();
+  const handleDownloadAll = async (resumeIds: string[]) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can download evaluation reports.");
+      return;
+    }
+    try {
+      setIsDownloading(true);
+      const token = localStorage.getItem("token");
 
-    // 🔍 detect file type
-    const contentType = res.headers.get("Content-Type");
+      const res = await fetch(`${API_BASE_URL}/download-evaluation-reports`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(resumeIds),
+      });
 
-    let fileName = "evaluation_report";
+      // 🚨 handle session expiry
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        window.location.href = "/";
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error("Download failed");
+      }
+
+      // 📦 get file
+      const blob = await res.blob();
+
+      // 🔍 detect file type
+      const contentType = res.headers.get("Content-Type");
+
+      let fileName = "evaluation_report";
       console.log(contentType);
-    if (resumeIds.length === 1) {
-      // single file
-      if (contentType?.includes("pdf")) fileName += ".pdf";
-      else if (contentType?.includes("word")) fileName += ".docx";
-      else fileName += ".pdf";
-    } else {
-      // multiple → zip
-      fileName += ".zip";
+      if (resumeIds.length === 1) {
+        // single file
+        if (contentType?.includes("pdf")) fileName += ".pdf";
+        else if (contentType?.includes("word")) fileName += ".docx";
+        else fileName += ".pdf";
+      } else {
+        // multiple → zip
+        fileName += ".zip";
+      }
+
+      // 📄 download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.setAttribute("download", fileName);
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      setIsDownloading(false);
+      toast.success("Report downloaded Successfully...")
+    } catch (err) {
+      setIsDownloading(false);
+      toast.success("Error while Report downloading...")
+      console.error("Download error:", err);
     }
-
-    // 📄 download
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.setAttribute("download", fileName);
-
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-    setIsDownloading(false);
-    toast.success("Report downloaded Successfully...")
-  } catch (err) {
-    setIsDownloading(false);
-    toast.success("Error while Report downloading...")
-    console.error("Download error:", err);
-  }
-};
+  };
 
   /* ================= FILTER ================= */
 
@@ -455,7 +455,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
               disabled={selectedIds.length === 0}
               onClick={() => handleDownloadAll(selectedIds)}
             >
-             {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`} 
+              {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`}
             </button>}
             Evaluation
           </div>
@@ -491,61 +491,61 @@ const handleDownloadAll = async (resumeIds: string[]) => {
             />
             <FaSearch />
           </div>
-            <div className="filter-wrapper" ref={filterRef}>
-      <button
-  className="filter-btn"
-  onClick={(e) => {
-    e.stopPropagation();
-    setShowFilter(!showFilter);
-  }}
->
-  Filter ⚙️
-</button>
+          <div className="filter-wrapper" ref={filterRef}>
+            <button
+              className="filter-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowFilter(!showFilter);
+              }}
+            >
+              Filter ⚙️
+            </button>
 
-      {showFilter && (
-        <div className="filter-dropdown">
-          <label>Top N</label>
-          <input
-            type="number"
-            value={topN}
-            onChange={(e) => {
-              setTopN(e.target.value === "" ? "" : Number(e.target.value));
-              setTopPercent("");
-            }}
-          />
+            {showFilter && (
+              <div className="filter-dropdown">
+                <label>Top N</label>
+                <input
+                  type="number"
+                  value={topN}
+                  onChange={(e) => {
+                    setTopN(e.target.value === "" ? "" : Number(e.target.value));
+                    setTopPercent("");
+                  }}
+                />
 
-          <label>Top N%</label>
-          <input
-            type="number"
-            value={topPercent}
-            onChange={(e) => {
-              setTopPercent(e.target.value === "" ? "" : Number(e.target.value));
-              setTopN("");
-            }}
-          />
+                <label>Top N%</label>
+                <input
+                  type="number"
+                  value={topPercent}
+                  onChange={(e) => {
+                    setTopPercent(e.target.value === "" ? "" : Number(e.target.value));
+                    setTopN("");
+                  }}
+                />
 
-          <label>Min Score %</label>
-          <input
-            type="number"
-            value={minScore}
-            onChange={(e) =>
-              setMinScore(e.target.value === "" ? "" : Number(e.target.value))
-            }
-          />
+                <label>Min Score %</label>
+                <input
+                  type="number"
+                  value={minScore}
+                  onChange={(e) =>
+                    setMinScore(e.target.value === "" ? "" : Number(e.target.value))
+                  }
+                />
 
-          <button
-            className="clear-btn"
-            onClick={() => {
-              setTopN("");
-              setTopPercent("");
-              setMinScore("");
-            }}
-          >
-            Clear Filters
-          </button>
-        </div>
-      )}
-    </div>
+                <button
+                  className="clear-btn"
+                  onClick={() => {
+                    setTopN("");
+                    setTopPercent("");
+                    setMinScore("");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -621,6 +621,12 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                     />
                   </td>
                   <td>
+                    <strong>{c.resumeScore}%</strong>
+                  </td>
+                  <td style={{ color: "#2563eb", fontWeight: 600 }}>
+                    {c.interviewScore}%
+                  </td>
+                  <td>
                     <EventDates
                       events={[
                         { label: "Resume uploaded", value: c.resumeUploadedAt },
@@ -630,8 +636,6 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                       variant="list"
                     />
                   </td>
-                  <td>{c.resumeScore}%</td>
-                  <td>{c.interviewScore}%</td>
 
                   <td>
                     <SplitButton
@@ -692,16 +696,16 @@ const handleDownloadAll = async (resumeIds: string[]) => {
             interviewScore:
               selectedCandidate.interviewScore,
             technicalQualitative:
-  selectedCandidate.feedback.technicalQualitative,
+              selectedCandidate.feedback.technicalQualitative,
 
-softSkillsQualitative:
-  selectedCandidate.feedback.softSkillsQualitative,
+            softSkillsQualitative:
+              selectedCandidate.feedback.softSkillsQualitative,
           }}
           onClose={() => setSelectedCandidate(null)}
         />
       )}
 
- {totalPages > 1 && (
+      {totalPages > 1 && (
 
         <div className="pagination">
 

@@ -776,7 +776,14 @@ def get_scheduled_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                     jd_doc = get_jd_cosmos(resume_jd_id)
                     job_role = _jd_display_name(resume_jd_id, jd_doc)
                     if not job_role:
-                        job_role = (jd_doc.get("metadata", {}) or {}).get("name") or (jd_doc.get("metadata", {}) or {}).get("title") or resume_jd_id
+                        if jd_doc:
+                            job_role = (
+                                (jd_doc.get("metadata", {}) or {}).get("name") or
+                                (jd_doc.get("metadata", {}) or {}).get("title") or
+                                resume_jd_id
+                            )
+                        else:
+                            job_role = resume_jd_id
                     try:
                         jd_filename = blob_service.get_jd_filename(resume_jd_id) or ""
                     except Exception:
@@ -858,7 +865,14 @@ def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                     jd_doc = get_jd_cosmos(resume_jd_id)
                     jd_name = _jd_display_name(resume_jd_id, jd_doc)
                     if not jd_name:
-                        jd_name = (jd_doc.get("metadata", {}) or {}).get("name") or (jd_doc.get("metadata", {}) or {}).get("title") or resume_jd_id
+                        if jd_doc:
+                            jd_name = (
+                                (jd_doc.get("metadata", {}) or {}).get("name") or
+                                (jd_doc.get("metadata", {}) or {}).get("title") or
+                                resume_jd_id
+                            )
+                        else:
+                            jd_name = resume_jd_id
                     try:
                         jd_filename = blob_service.get_jd_filename(resume_jd_id) or ""
                     except Exception:

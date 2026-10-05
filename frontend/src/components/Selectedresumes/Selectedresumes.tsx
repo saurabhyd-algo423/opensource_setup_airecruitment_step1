@@ -739,21 +739,6 @@ if (topPercent !== "") {
 
       <Navbar />
 
-      {/* SCREENING JD HEADER BOX */}
-      <div className="screening-jd-header-box">
-        <div className="screening-jd-info">
-          <span className="screening-jd-label">Job Description</span>
-          <span className="screening-jd-title">{jdName || "Job Description"}</span>
-        </div>
-        <button
-          type="button"
-          className="screening-view-jd-btn"
-          onClick={handleViewJd}
-        >
-          View JD
-        </button>
-      </div>
-
       {/* HEADER */}
 
     <div className="selected-header">
@@ -779,6 +764,24 @@ if (topPercent !== "") {
     >
       Reject Selected ({selectedIds.length})
     </button>}
+
+    {/* INLINE JD BOX */}
+    <div className="screening-jd-inline-box">
+      <span className="sijb-label">Job Description</span>
+      <span
+        className="sijb-role"
+        title={jdName || "Job Description"}
+      >
+        {jdName || "Job Description"}
+      </span>
+      <button
+        type="button"
+        className="sijb-view-btn"
+        onClick={handleViewJd}
+      >
+        View JD
+      </button>
+    </div>
 
     <span className="title-text">
       All resumes after screening are displayed below
