@@ -346,6 +346,52 @@ $error-color: #dc2626;
       text-align: center;
     }
 
+    /* ── Trash-circle button — appears top-right of icon on hover ── */
+    .pdf-card {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: center;
+      margin-top: 30px;
+    }
+
+    .card-trash-btn {
+      /* hidden until parent card is hovered */
+      display: none;
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      z-index: 10;
+
+      /* white circle */
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      color: #6b7280;
+      font-size: 13px;
+      transition: color 0.15s, box-shadow 0.15s;
+
+      &:hover {
+        color: $error-color;
+        box-shadow: 0 2px 12px rgba(220, 38, 38, 0.25);
+      }
+
+      &.deleting {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    &:hover .card-trash-btn {
+      display: flex;
+    }
+
     &:hover .delete-icon {
       display: block;
     }

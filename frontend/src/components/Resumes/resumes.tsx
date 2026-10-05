@@ -9,6 +9,7 @@ import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAdmin } from "../../utils/pii";
 import EventDates from "../EventDates/EventDates";
+import FileIcon from "../FileIcon/FileIcon";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
@@ -742,22 +743,21 @@ const overallProgress =
               }}
             >
               <div className="pdf-card">
-                {isAdmin() && <FaTrash
-                  className={`delete-icon ${deletingId === resume.id ? 'deleting' : ''}`}
-                  onClick={(e) => handleDelete(resume.id, e)}
-                />}
-                
-                    <div className="pdf-icon">📄</div>
-
-              <div className="file-icon">
-  {getFileType(resume.file, resume.originalFile) === "doc" ? (
-    <div className="doc-icon">W</div>
-  ) : (
-    <div className="pdf-strip">PDF</div>
-  )}
-</div>
+                {/* Trash icon in white circle — appears on card hover, admin only */}
+                {isAdmin() && (
+                  <button
+                    className={`card-trash-btn ${deletingId === resume.id ? "deleting" : ""}`}
+                    aria-label={`Delete resume for ${resume.name}`}
+                    onClick={(e) => handleDelete(resume.id, e)}
+                  >
+                    <FaTrash />
+                  </button>
+                )}
+                <FileIcon
+                  filename={resume.originalFile || resume.name}
+                  displayName={resume.name}
+                />
               </div>
-              <div className="resume-name" title={resume.name}>{resume.name}</div>
               <EventDates
                 events={[{ label: "Uploaded", value: resume.resumeUploadedAt }]}
                 variant="card"

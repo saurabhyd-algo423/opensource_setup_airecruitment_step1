@@ -1,0 +1,126 @@
+/* FileIcon — 120×140 fixed body, no emoji */
+
+/* ── Root wrapper — fixed footprint so nothing shifts ── */
+.fi-root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 120px;          /* matches spec */
+  flex-shrink: 0;
+}
+
+/* ── Icon body ── */
+.fi-body {
+  position: relative;
+  width: 120px;
+  height: 140px;
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1.5px solid #d1d5db;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+  flex-shrink: 0;
+
+  /* Dog-ear top-right corner */
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 22px;
+    height: 22px;
+    background: linear-gradient(
+      225deg,
+      #e5e7eb 50%,
+      #ffffff 50%
+    );
+    border-bottom-left-radius: 4px;
+    border-top-right-radius: 6px;
+  }
+}
+
+/* ── Dog-ear shadow fold ── */
+.fi-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  z-index: 1;
+  /* The ::after on fi-body draws the shape; this is kept for potential extra styling */
+}
+
+/* ── Type badge (PDF strip / W) ── */
+.fi-badge {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+  height: 32px;
+}
+
+.fi-badge--pdf {
+  background: #dc2626;       /* red */
+  color: #ffffff;
+}
+
+.fi-badge--word {
+  background: #1d4ed8;       /* blue */
+  color: #ffffff;
+  font-size: 22px;
+  border-radius: 2px;
+  left: 14px;
+  right: 14px;
+}
+
+/* ── Name slot ── */
+.fi-name-wrap {
+  position: relative;        /* anchor for tooltip */
+  width: 120px;
+  margin-top: 6px;
+}
+
+.fi-name {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  cursor: default;
+  line-height: 1.4;
+}
+
+/* ── Hover tooltip — white box, nothing moves ── */
+.fi-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #111827;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  white-space: normal;
+  word-break: break-word;
+  max-width: 200px;
+  text-align: center;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.fi-name-wrap:hover .fi-tooltip {
+  display: block;
+}

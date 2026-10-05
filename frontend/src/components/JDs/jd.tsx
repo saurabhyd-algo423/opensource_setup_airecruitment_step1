@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 import EventDates from "../EventDates/EventDates";
+import FileIcon from "../FileIcon/FileIcon";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
@@ -485,34 +486,24 @@ const [comment, setComment] = useState("");
               }
             >
 
+              {/* Trash icon — admin only, on hover, top-right of icon */}
               <div className="pdf-card">
-
-                {isAdmin() && <FaTrash
-                  className={`delete-icon ${isDeleting === jd.id ? 'deleting' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(jd.id);
-                  }}
-                  style={{
-                    opacity: isDeleting === jd.id ? 0.5 : 1,
-                    cursor: isDeleting === jd.id ? 'not-allowed' : 'pointer'
-                  }}
-                />}
-                <div className="pdf-icon">📄</div>
-
-               <div className="file-icon">
-  {jd.name.endsWith(".doc") || jd.name.endsWith(".docx") ? (
-    <div className="doc-icon">W</div>
-  ) : (
-    <div className="pdf-strip">PDF</div>
-  )}
-</div>
-
+                {isAdmin() && (
+                  <button
+                    className={`card-trash-btn ${isDeleting === jd.id ? "deleting" : ""}`}
+                    aria-label={`Delete ${jd.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(jd.id);
+                    }}
+                    style={{ opacity: isDeleting === jd.id ? 0.5 : undefined, cursor: isDeleting === jd.id ? "not-allowed" : undefined }}
+                  >
+                    <FaTrash />
+                  </button>
+                )}
+                <FileIcon filename={jd.name} displayName={jd.name} />
               </div>
 
-              <div className="resume-name" title={jd.name}>
-                {jd.name}
-              </div>
               <EventDates
                 events={[{ label: "Uploaded", value: jd.uploadedAt }]}
                 variant="card"

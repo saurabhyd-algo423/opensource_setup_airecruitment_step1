@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaSearch } from "react-icons/fa";
 import EventDates from "../EventDates/EventDates";
+import FileIcon from "../FileIcon/FileIcon";
 
 
 interface JD {
@@ -183,23 +184,9 @@ const JdStatus: React.FC = () => {
             >
 
               <div className="pdf-card">
-
-        
-                <div className="pdf-icon">📄</div>
-
-               <div className="file-icon">
-  {jd.name.endsWith(".doc") || jd.name.endsWith(".docx") ? (
-    <div className="doc-icon">W</div>
-  ) : (
-    <div className="pdf-strip">PDF</div>
-  )}
-</div>
-
+                <FileIcon filename={jd.name} displayName={jd.name} />
               </div>
 
-              <div className="resume-name" title={jd.name}>
-                {jd.name}
-              </div>
               <EventDates
                 events={[{ label: "Uploaded", value: jd.uploadedAt }]}
                 variant="card"
