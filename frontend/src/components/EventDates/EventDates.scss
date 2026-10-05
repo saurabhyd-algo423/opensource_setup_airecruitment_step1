@@ -49,9 +49,9 @@
 }
 
 .event-dates--card {
-  width: 100%;
-  margin: 4px auto 0;
-  align-items: stretch;
+  /* Width constrained by parent .resume-card > .event-dates (120px) */
+  margin: 4px 0 0;
+  align-items: center;
   color: var(--event-date-card-color);
   font-size: var(--event-date-card-size);
   font-weight: 400;

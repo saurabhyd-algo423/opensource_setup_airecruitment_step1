@@ -207,20 +207,6 @@ useEffect(() => {
 }, [filterJd, jds]); // re-run when jds list loads or filter changes
 
 
-const getFileType = (url: string, originalFile: string) => {
-  const cleanUrl = url.split("?")[0].toLowerCase();
-
-  if (cleanUrl.endsWith(".pdf")) return "pdf";
-  if (cleanUrl.endsWith(".doc") || cleanUrl.endsWith(".docx")) return "doc";
-
-  if (originalFile) {
-    const name = originalFile.toLowerCase();
-    if (name.endsWith(".pdf")) return "pdf";
-    if (name.endsWith(".doc") || name.endsWith(".docx")) return "doc";
-  }
-
-  return "unknown";
-};
 
 
   useEffect(() => {
