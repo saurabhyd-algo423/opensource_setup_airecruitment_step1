@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { isAdmin } from "../../utils/pii";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import EventDates from "../EventDates/EventDates";
+import JdPill from "../JdPill/JdPill";
 
 
 /* ================= TYPES ================= */
@@ -29,6 +30,9 @@ interface ApiCandidate {
   state: string;
   interview_link: string | null;
   jd_id: string;
+  jd_name?: string;
+  job_role?: string;
+  jd_filename?: string;
   file_url: string;
   resume_uploaded_at?: string | null;
   interview_scheduled_at?: string | null;
@@ -73,6 +77,10 @@ interface Candidate {
   email: string;
   mobile: string;
   location: string;
+  role: string;
+  jdId: string;
+  jdName: string;
+  jdFilename: string;
   resumeScore: number;
   interviewScore: number;
   resumeUrl: string;
@@ -98,6 +106,10 @@ const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
   email: item.evaluation?.candidateData?.email || item.metadata?.extracted_data?.contact?.email || "-",
   mobile: item.metadata?.extracted_data?.contact?.phone || "-",
   location: item.evaluation?.candidateData?.location || item.metadata?.extracted_data?.contact?.location || "-",
+  role: item.job_role || item.jd_name || item.evaluation?.candidateData?.jobRole || "",
+  jdId: item.jd_id || "",
+  jdName: item.jd_name || item.job_role || item.evaluation?.candidateData?.jobRole || "",
+  jdFilename: item.jd_filename || item.jd_name || item.job_role || item.evaluation?.candidateData?.jobRole || "",
 
   resumeScore: item.evaluation?.technical_average || 0,
   interviewScore: item.evaluation?.overall_score || 0,
@@ -145,11 +157,60 @@ const Evaluation: React.FC = () => {
 
   const navigate = useNavigate();
 
+  const [selectedJd, setSelectedJd] = useState("");
+  const [jdOptions, setJdOptions] = useState<{ id: string; name: string }[]>([]);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [isDownloading, setIsDownloading] = useState(false);
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+  /* ================= FETCH JDS & CANDIDATES ================= */
+  useEffect(() => {
+    const fetchJds = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      try {
+        const response = await fetch(`${API_BASE_URL}/jds`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.jds && Array.isArray(data.jds)) {
+          const list = data.jds.map((j: any) => ({
+            id: j.id,
+            name: j.metadata?.title || j.metadata?.name || j.filename || j.id,
+          }));
+          setJdOptions((prev) => {
+            const map = new Map<string, string>();
+            list.forEach((item: any) => { if (item.id) map.set(item.id, item.name); });
+            prev.forEach((item: any) => { if (item.id && !map.has(item.id)) map.set(item.id, item.name); });
+            return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+          });
+        }
+      } catch (err) {
+        console.error("Failed to fetch JDs for dropdown", err);
+      }
+    };
+    fetchJds();
+  }, [API_BASE_URL]);
+
+  useEffect(() => {
+    if (candidates.length > 0) {
+      setJdOptions((prev) => {
+        const map = new Map<string, string>();
+        prev.forEach((j) => map.set(j.id, j.name));
+        candidates.forEach((c) => {
+          if (c.jdId && !map.has(c.jdId)) {
+            map.set(c.jdId, c.jdName || c.role || c.jdId);
+          }
+        });
+        return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+      });
+    }
+  }, [candidates]);
 
   /* ================= FETCH API ================= */
 
@@ -318,11 +379,15 @@ const handleDownloadAll = async (resumeIds: string[]) => {
 
   /* ================= FILTER ================= */
 
-  let filtered = candidates.filter(
-    (c) =>
+  let filtered = candidates.filter((c) => {
+    if (selectedJd && c.jdId !== selectedJd) {
+      return false;
+    }
+    return (
       (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
       (c.location || "").toLowerCase().includes(search.toLowerCase())
-  );
+    );
+  });
 
   if (minScore !== "") {
     filtered = filtered.filter(
@@ -397,12 +462,32 @@ const handleDownloadAll = async (resumeIds: string[]) => {
         </div>
 
         <div className="right-actions">
+          <select
+            className="jd-filter-select"
+            value={selectedJd}
+            onChange={(e) => {
+              setSelectedJd(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by Job Description"
+          >
+            <option value="">All JDs</option>
+            {jdOptions.map((jd) => (
+              <option key={jd.id} value={jd.id}>
+                {jd.name}
+              </option>
+            ))}
+          </select>
+
           <div className="search-box">
             <input
               type="text"
               placeholder="Search by name or location"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
             />
             <FaSearch />
           </div>
@@ -481,6 +566,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                 />
               </th>}
               <th>Candidate</th>
+              <th>Job Description</th>
               <th>Dates</th>
               <th>Resume Score</th>
               <th>Interview Score</th>
@@ -493,13 +579,13 @@ const handleDownloadAll = async (resumeIds: string[]) => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
                   Loading...
                 </td>
               </tr>
             ) : currentResumes.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
                   No completed candidates found
                 </td>
               </tr>
@@ -526,6 +612,12 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                       email={c.email}
                       mobile={c.mobile}
                       location={c.location}
+                    />
+                  </td>
+                  <td>
+                    <JdPill
+                      role={c.role || c.jdName || "—"}
+                      fullName={c.jdFilename || c.jdName || c.role}
                     />
                   </td>
                   <td>

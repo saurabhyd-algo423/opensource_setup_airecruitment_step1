@@ -66,6 +66,9 @@ const SelectedResumes: React.FC = () => {
 
   /* STATES */
 
+  const [jdName, setJdName] = useState<string>(jd?.name || "");
+  const [jdFile, setJdFile] = useState<string>(jd?.file || "");
+
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
   const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
@@ -77,16 +80,43 @@ const SelectedResumes: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showFilter, setShowFilter] = useState(false);
   const [showModal, setShowModal] = useState(false);
-const [selectedResume] = useState<Resume | null>(null);
-const [isSubmitting, setIsSubmitting] = useState(false);
-const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-const [activeResume, setActiveResume] = useState<Resume | null>(null);
-const [topN, setTopN] = useState<number | "">("");
-const [topPercent, setTopPercent] = useState<number | "">("");
-const [minScore, setMinScore] = useState<number | "">("");
+  const [selectedResume] = useState<Resume | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [activeResume, setActiveResume] = useState<Resume | null>(null);
+  const [topN, setTopN] = useState<number | "">("");
+  const [topPercent, setTopPercent] = useState<number | "">("");
+  const [minScore, setMinScore] = useState<number | "">("");
   const [isDownloading, setIsDownloading] = useState(false);
 
-const filterRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!jdId) return;
+    if (jd?.name && jd?.file) {
+      setJdName(jd.name);
+      setJdFile(jd.file);
+      return;
+    }
+    const fetchJd = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/jd/${jdId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const name = data.metadata?.title || data.metadata?.name || data.filename || jd?.name || "Job Description";
+          setJdName(name);
+          if (data.file_url) setJdFile(data.file_url);
+        }
+      } catch (err) {
+        console.error("Failed to load JD details", err);
+      }
+    };
+    fetchJd();
+  }, [jdId, jd]);
 
 
 
@@ -570,6 +600,13 @@ const handleCopy = (id: string) => {
   };
 });
 
+      if (data.job_description) {
+        const extractedTitle = data.job_description.title || data.job_description.name;
+        if (extractedTitle) {
+          setJdName((prev) => prev || extractedTitle);
+        }
+      }
+
       setResumes(formattedResumes);
 
     } catch (err: any) {
@@ -654,8 +691,47 @@ if (topPercent !== "") {
 
   };
 
+  const handleViewJd = async () => {
+    let fileUrl = jdFile;
+    let name = jdName || "Job Description";
 
+    if (!fileUrl && jdId) {
+      const token = localStorage.getItem("token");
+      if (token) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/jd/${jdId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.file_url) {
+              fileUrl = data.file_url;
+              setJdFile(fileUrl);
+            }
+            if (data.metadata?.title || data.metadata?.name) {
+              name = data.metadata.title || data.metadata.name;
+              setJdName(name);
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching JD file", err);
+        }
+      }
+    }
 
+    if (!fileUrl) {
+      toast.error("JD file not available");
+      return;
+    }
+
+    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
+      fileUrl
+    )}&embedded=true`;
+
+    setSelectedPdf(viewerUrl);
+    setSelectedPdfTitle(`Job Description: ${name}`);
+    setPdfDownloadAction(() => () => downloadJdFile(jdId || String(jd?.id || ""), name, fileUrl));
+  };
 
   return (
 
@@ -663,38 +739,20 @@ if (topPercent !== "") {
 
       <Navbar />
 
-      {/* JD CARD */}
-
-      {/* <div className="jd-section">
-
-        <div
-          className="jd-card"
-          onClick={() => {
-
-            const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-              jd.file
-            )}&embedded=true`;
-
-            setSelectedPdf(viewerUrl);
-
-          }}
-        >
-
-          <div className="jd-card-pdf">
-
-            <div className="jd-icon">📄</div>
-
-            <div className="jd-strip">PDF</div>
-
-          </div>
-
-          <div className="jd-name">{jd?.name || "JD"}</div>
-          <button className="jd-btn"  onClick={() => {
+      {/* SCREENING JD HEADER BOX */}
+      <div className="screening-jd-header-box">
+        <div className="screening-jd-info">
+          <span className="screening-jd-label">Job Description</span>
+          <span className="screening-jd-title">{jdName || "Job Description"}</span>
         </div>
-
-        <a href={jd.file}>{jd.name}</a>
-
-      </div> */}
+        <button
+          type="button"
+          className="screening-view-jd-btn"
+          onClick={handleViewJd}
+        >
+          View JD
+        </button>
+      </div>
 
       {/* HEADER */}
 
@@ -721,21 +779,6 @@ if (topPercent !== "") {
     >
       Reject Selected ({selectedIds.length})
     </button>}
-
-    <button
-      className="jd-btn"
-      onClick={() => {
-        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-          jd.file
-        )}&embedded=true`;
-
-        setSelectedPdf(viewerUrl);
-        setSelectedPdfTitle(`Job Description: ${jd?.name || "JD"}`);
-        setPdfDownloadAction(() => () => downloadJdFile(jdId || String(jd?.id || ""), jd?.name, jd?.file));
-      }}
-    >
-      view JD
-    </button>
 
     <span className="title-text">
       All resumes after screening are displayed below

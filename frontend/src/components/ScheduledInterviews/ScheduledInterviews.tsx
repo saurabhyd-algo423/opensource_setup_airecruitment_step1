@@ -13,6 +13,7 @@ import { isAdmin } from "../../utils/pii";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 import EventDates from "../EventDates/EventDates";
+import JdPill from "../JdPill/JdPill";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
@@ -26,6 +27,9 @@ interface Candidate {
   file: string;
   interviewLink: string;
   role: string;   // job role/title from the JD this resume was matched against
+  jdId: string;
+  jdName: string;
+  jdFilename: string;
   resumeUploadedAt: string | null;
   interviewScheduledAt: string | null;
 }
@@ -33,6 +37,8 @@ interface Candidate {
 const ScheduledInterviews: React.FC = () => {
   const [search, setSearch] = useState("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [selectedJd, setSelectedJd] = useState("");
+  const [jdOptions, setJdOptions] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
   const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
@@ -90,6 +96,52 @@ const ScheduledInterviews: React.FC = () => {
     }
   };
 
+  /* ================= FETCH JDS & CANDIDATES ================= */
+  useEffect(() => {
+    const fetchJds = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      try {
+        const response = await fetch(`${API_BASE_URL}/jds`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.jds && Array.isArray(data.jds)) {
+          const list = data.jds.map((j: any) => ({
+            id: j.id,
+            name: j.metadata?.title || j.metadata?.name || j.filename || j.id,
+          }));
+          setJdOptions((prev) => {
+            const map = new Map<string, string>();
+            list.forEach((item: any) => { if (item.id) map.set(item.id, item.name); });
+            prev.forEach((item: any) => { if (item.id && !map.has(item.id)) map.set(item.id, item.name); });
+            return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+          });
+        }
+      } catch (err) {
+        console.error("Failed to fetch JDs for dropdown", err);
+      }
+    };
+    fetchJds();
+  }, []);
+
+  useEffect(() => {
+    if (candidates.length > 0) {
+      setJdOptions((prev) => {
+        const map = new Map<string, string>();
+        prev.forEach((j) => map.set(j.id, j.name));
+        candidates.forEach((c) => {
+          if (c.jdId && !map.has(c.jdId)) {
+            map.set(c.jdId, c.jdName || c.role || c.jdId);
+          }
+        });
+        return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+      });
+    }
+  }, [candidates]);
+
   /* ================= FETCH SCHEDULED RESUMES ================= */
   useEffect(() => {
     const fetchResumes = async () => {
@@ -112,7 +164,10 @@ const ScheduledInterviews: React.FC = () => {
           location: resume.metadata?.extracted_data?.contact?.location || "N/A",
           file: resume.file_url,
           interviewLink: resume.interview_link || "",
-          role: resume.job_role || "",
+          role: resume.job_role || resume.jd_name || "",
+          jdId: resume.jd_id || "",
+          jdName: resume.jd_name || resume.job_role || "",
+          jdFilename: resume.jd_filename || resume.jd_name || resume.job_role || "",
           resumeUploadedAt: resume.resume_uploaded_at || null,
           interviewScheduledAt: resume.interview_scheduled_at || null,
         }));
@@ -126,12 +181,16 @@ const ScheduledInterviews: React.FC = () => {
     fetchResumes();
   }, [navigate]);
 
-  /* ================= SEARCH ================= */
-  const filtered = candidates.filter(
-    (c) =>
+  /* ================= SEARCH & FILTER ================= */
+  const filtered = candidates.filter((c) => {
+    if (selectedJd && c.jdId !== selectedJd) {
+      return false;
+    }
+    return (
       c.name.toLowerCase().includes(search.toLowerCase()) ||
       c.location.toLowerCase().includes(search.toLowerCase())
-  );
+    );
+  });
 
   /* ================= CANCEL ================= */
   const handleCancel = async (id: string) => {
@@ -196,14 +255,35 @@ const ScheduledInterviews: React.FC = () => {
 
       <div className="schedule-header">
         <div className="title">Scheduled Interviews</div>
-        <div className="search-box">
-          <input
-            type="text"
-            placeholder="Search by name or location"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <FaSearch />
+        <div className="header-actions">
+          <select
+            className="jd-filter-select"
+            value={selectedJd}
+            onChange={(e) => {
+              setSelectedJd(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by Job Description"
+          >
+            <option value="">All JDs</option>
+            {jdOptions.map((jd) => (
+              <option key={jd.id} value={jd.id}>
+                {jd.name}
+              </option>
+            ))}
+          </select>
+          <div className="search-box">
+            <input
+              type="text"
+              placeholder="Search by name or location"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+            <FaSearch />
+          </div>
         </div>
       </div>
 
@@ -213,6 +293,7 @@ const ScheduledInterviews: React.FC = () => {
             <tr>
               <th>Candidate Id</th>
               <th>Candidate</th>
+              <th>Job Description</th>
               <th>Dates</th>
               <th>Resume</th>
               {isAdmin() && <th>Notify Candidate</th>}
@@ -223,7 +304,7 @@ const ScheduledInterviews: React.FC = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 6 : 4} style={{ textAlign: "center" }}>Loading...</td>
+                <td colSpan={isAdmin() ? 7 : 5} style={{ textAlign: "center" }}>Loading...</td>
               </tr>
             ) : currentResumes.length > 0 ? (
               currentResumes.map((c) => (
@@ -240,6 +321,12 @@ const ScheduledInterviews: React.FC = () => {
                       email={c.email}
                       mobile={c.phone}
                       location={c.location}
+                    />
+                  </td>
+                  <td>
+                    <JdPill
+                      role={c.role || c.jdName || "—"}
+                      fullName={c.jdFilename || c.jdName || c.role}
                     />
                   </td>
                   <td>
@@ -287,7 +374,7 @@ const ScheduledInterviews: React.FC = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={isAdmin() ? 6 : 4} style={{ textAlign: "center" }}>No interviews found</td>
+                <td colSpan={isAdmin() ? 7 : 5} style={{ textAlign: "center" }}>No interviews found</td>
               </tr>
             )}
           </tbody>

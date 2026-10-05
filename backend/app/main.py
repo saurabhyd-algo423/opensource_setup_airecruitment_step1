@@ -744,13 +744,16 @@ def _jd_display_name(jd_id: str, jd_doc: Optional[Dict[str, Any]]) -> str:
 
 
 @app.get("/resumes/scheduled")
-def get_scheduled_resumes(user=Depends(verify_token)):
+def get_scheduled_resumes(jd_id: Optional[str] = None, user=Depends(verify_token)):
     """Get all resumes with state 'scheduled'"""
     try:
         scheduled_resumes = get_resumes_by_state("scheduled")
         result = []
         jd_title_cache = {}  # avoid re-fetching the same JD for every resume
+        jd_file_cache = {}
         for resume in scheduled_resumes:
+            if jd_id and resume.get("jd_id") != jd_id:
+                continue
             try:
                 filename = blob_service.get_resume_filename(resume["id"])
                 file_url = blob_service.generate_resume_sas_url(filename) if filename else None
@@ -762,16 +765,25 @@ def get_scheduled_resumes(user=Depends(verify_token)):
             candidate_name = extracted_data.get("candidate_name") or extracted_data.get("contact", {}).get("name", "Unknown")
 
             # ── Job role/title comes from the JD this resume was matched against ──
-            jd_id = resume.get("jd_id")
+            resume_jd_id = resume.get("jd_id")
             job_role = ""
-            if jd_id:
-                if jd_id in jd_title_cache:
-                    job_role = jd_title_cache[jd_id]
+            jd_filename = ""
+            if resume_jd_id:
+                if resume_jd_id in jd_title_cache:
+                    job_role = jd_title_cache[resume_jd_id]
+                    jd_filename = jd_file_cache.get(resume_jd_id, "")
                 else:
-                    jd_doc = get_jd_cosmos(jd_id)
-                    job_role = _jd_display_name(jd_id, jd_doc)
-                    jd_title_cache[jd_id] = job_role
-            print(f"[ScheduledResumes] resume_id={resume['id']} jd_id={jd_id!r} job_role={job_role!r}")
+                    jd_doc = get_jd_cosmos(resume_jd_id)
+                    job_role = _jd_display_name(resume_jd_id, jd_doc)
+                    if not job_role:
+                        job_role = (jd_doc.get("metadata", {}) or {}).get("name") or (jd_doc.get("metadata", {}) or {}).get("title") or resume_jd_id
+                    try:
+                        jd_filename = blob_service.get_jd_filename(resume_jd_id) or ""
+                    except Exception:
+                        jd_filename = ""
+                    jd_title_cache[resume_jd_id] = job_role
+                    jd_file_cache[resume_jd_id] = jd_filename
+            print(f"[ScheduledResumes] resume_id={resume['id']} jd_id={resume_jd_id!r} job_role={job_role!r}")
 
             result.append({
                 "id": resume["id"],
@@ -782,6 +794,8 @@ def get_scheduled_resumes(user=Depends(verify_token)):
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
                 "job_role": job_role,
+                "jd_name": job_role,
+                "jd_filename": jd_filename,
                 "avatar": resume.get("avatar"),
                 **_resume_event_dates(resume),
                 "file_url": file_url
@@ -793,11 +807,15 @@ def get_scheduled_resumes(user=Depends(verify_token)):
 
 
 @app.get("/resumes/completed")
-def get_completed_resumes(user=Depends(verify_token)):
+def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token)):
     try:
         completed_resumes = get_resumes_by_state("completed")
         result = []
+        jd_title_cache = {}
+        jd_file_cache = {}
         for resume in completed_resumes:
+            if jd_id and resume.get("jd_id") != jd_id:
+                continue
             try:
                 filename = blob_service.get_resume_filename(resume["id"])
                 file_url = blob_service.generate_resume_sas_url(filename) if filename else None
@@ -829,6 +847,25 @@ def get_completed_resumes(user=Depends(verify_token)):
                 pdf_blob_name = evaluation.get("pdf_blob_name")
                 evaluation["pdf_blob_url"] = blob_service.generate_interview_sas_url(pdf_blob_name)
 
+            resume_jd_id = resume.get("jd_id")
+            jd_name = ""
+            jd_filename = ""
+            if resume_jd_id:
+                if resume_jd_id in jd_title_cache:
+                    jd_name = jd_title_cache[resume_jd_id]
+                    jd_filename = jd_file_cache.get(resume_jd_id, "")
+                else:
+                    jd_doc = get_jd_cosmos(resume_jd_id)
+                    jd_name = _jd_display_name(resume_jd_id, jd_doc)
+                    if not jd_name:
+                        jd_name = (jd_doc.get("metadata", {}) or {}).get("name") or (jd_doc.get("metadata", {}) or {}).get("title") or resume_jd_id
+                    try:
+                        jd_filename = blob_service.get_jd_filename(resume_jd_id) or ""
+                    except Exception:
+                        jd_filename = ""
+                    jd_title_cache[resume_jd_id] = jd_name
+                    jd_file_cache[resume_jd_id] = jd_filename
+
             result.append({
                 "id": resume["id"],
                 "filename": filename,
@@ -837,6 +874,9 @@ def get_completed_resumes(user=Depends(verify_token)):
                 "state": resume.get("state"),
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
+                "jd_name": jd_name,
+                "job_role": jd_name,
+                "jd_filename": jd_filename,
                 "evaluation": evaluation,
                 "avatar": resume.get("avatar"),
                 **event_dates,
