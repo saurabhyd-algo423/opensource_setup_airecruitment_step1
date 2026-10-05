@@ -26,10 +26,18 @@ def setup_spa_serving(app: FastAPI) -> None:
 
         file_path = os.path.join(FRONTEND_DIST_DIR, full_path)
         if os.path.isfile(file_path):
-            return FileResponse(file_path)
+            headers = (
+                {"Cache-Control": "no-cache, no-store, must-revalidate"}
+                if file_path.lower().endswith(".html")
+                else None
+            )
+            return FileResponse(file_path, headers=headers)
 
         index_path = os.path.join(FRONTEND_DIST_DIR, "index.html")
         if os.path.isfile(index_path):
-            return FileResponse(index_path)
+            return FileResponse(
+                index_path,
+                headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            )
 
         raise HTTPException(status_code=404, detail="Not Found")

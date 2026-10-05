@@ -4,12 +4,14 @@ import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaSearch } from "react-icons/fa";
+import EventDates from "../EventDates/EventDates";
 
 
 interface JD {
   id: string;
   name: string;
   file: string;
+  uploadedAt: string | null;
 }
 
 const JdStatus: React.FC = () => {
@@ -75,6 +77,7 @@ const JdStatus: React.FC = () => {
           id: item.id,
           name: item.metadata?.name || item.filename,
           file: item.file_url,
+          uploadedAt: item.jd_uploaded_at || null,
         }));
 
         setJds(formattedJds);
@@ -194,9 +197,13 @@ const JdStatus: React.FC = () => {
 
               </div>
 
-              <div className="resume-name">
+              <div className="resume-name" title={jd.name}>
                 {jd.name}
               </div>
+              <EventDates
+                events={[{ label: "Uploaded", value: jd.uploadedAt }]}
+                variant="card"
+              />
 
             </div>
 

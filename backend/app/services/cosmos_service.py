@@ -7,7 +7,7 @@ from config import (
 from passlib.context import CryptContext
 from typing import Dict, Any, Optional, List
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from config import SESSION_TIMEOUT_MINUTES
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -138,13 +138,21 @@ def delete_user(username: str) -> bool:
         return False
 
 
-def create_resume(resume_id: str, metadata: Dict[str, Any], jd_id: str = None):
+def create_resume(
+    resume_id: str,
+    metadata: Dict[str, Any],
+    jd_id: str = None,
+    resume_uploaded_at: Optional[str] = None,
+):
     document = {
         "id": resume_id,
         "metadata": json.dumps(metadata) if isinstance(metadata, dict) else metadata,
         "state": "screening",
         "interview_link": None,
         "jd_id": jd_id,
+        "resume_uploaded_at": resume_uploaded_at,
+        "interview_scheduled_at": None,
+        "interview_taken_at": None,
         "avatar": {
             "avatar_character": "Lisa",
             "avatar_style": "graceful",
@@ -166,6 +174,30 @@ def get_resume(resume_id: str) -> Optional[Dict[str, Any]]:
     except Exception as e:
         print(f"Error getting resume {resume_id}: {str(e)}")
         return None
+
+
+def set_resume_event_date_if_missing(resume_id: str, field: str, value: Optional[str]) -> bool:
+    allowed_fields = {
+        "resume_uploaded_at",
+        "interview_scheduled_at",
+        "interview_taken_at",
+    }
+    if field not in allowed_fields:
+        raise ValueError(f"Unsupported resume event date field: {field}")
+
+    try:
+        resume_container.patch_item(
+            item=resume_id,
+            partition_key=resume_id,
+            patch_operations=[{"op": "set", "path": f"/{field}", "value": value}],
+            filter_predicate=f"FROM c WHERE NOT IS_DEFINED(c.{field}) OR IS_NULL(c.{field})",
+        )
+        return True
+    except Exception as e:
+        if getattr(e, "status_code", None) == 412:
+            return True
+        print(f"Error setting {field} for resume {resume_id}: {str(e)}")
+        return False
 
 
 def get_resumes_by_jd(jd_id: str) -> List[Dict[str, Any]]:
@@ -288,7 +320,14 @@ def update_resume_state(resume_id: str, new_state: str, interview_link: str = No
             "metadata": resume.get("metadata"),
             "state": new_state,
             "jd_id": resume.get("jd_id"),
-            "avatar": resume.get("avatar")
+            "avatar": resume.get("avatar"),
+            "resume_uploaded_at": resume.get("resume_uploaded_at"),
+            "interview_scheduled_at": (
+                datetime.now(timezone.utc).isoformat()
+                if new_state == "scheduled"
+                else resume.get("interview_scheduled_at")
+            ),
+            "interview_taken_at": resume.get("interview_taken_at"),
         }
         
         if interview_link is not None:
@@ -321,6 +360,9 @@ def update_resume_avatar(resume_id: str, avatar_character: str, avatar_style: st
             "state": resume.get("state"),
             "interview_link": resume.get("interview_link"),
             "jd_id": resume.get("jd_id"),
+            "resume_uploaded_at": resume.get("resume_uploaded_at"),
+            "interview_scheduled_at": resume.get("interview_scheduled_at"),
+            "interview_taken_at": resume.get("interview_taken_at"),
             "avatar": {
                 "avatar_character": avatar_character,
                 "avatar_style": avatar_style,
@@ -382,7 +424,10 @@ def update_resumes_state_bulk(resume_ids: List[str], new_state: str) -> Dict[str
                 "state": new_state,
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": resume.get("avatar")
+                "avatar": resume.get("avatar"),
+                "resume_uploaded_at": resume.get("resume_uploaded_at"),
+                "interview_scheduled_at": resume.get("interview_scheduled_at"),
+                "interview_taken_at": resume.get("interview_taken_at"),
             }
             resume_container.upsert_item(document)
             success_count += 1
@@ -466,12 +511,19 @@ def delete_all_screening_results() -> int:
         print(f"Error deleting all screening results: {str(e)}")
         return 0
 
-def create_jd(jd_id: str, metadata: Dict[str, Any], recruiter_comments: str = None, avatar: Dict[str, Any] = None):
+def create_jd(
+    jd_id: str,
+    metadata: Dict[str, Any],
+    recruiter_comments: str = None,
+    avatar: Dict[str, Any] = None,
+    jd_uploaded_at: Optional[str] = None,
+):
     document = {
         "id": jd_id,
         "metadata": json.dumps(metadata) if isinstance(metadata, dict) else metadata,
         "recruiter_comments": recruiter_comments,
-        "avatar": avatar
+        "avatar": avatar,
+        "jd_uploaded_at": jd_uploaded_at,
     }
     jd_container.upsert_item(document)
     return document

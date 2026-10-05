@@ -17,6 +17,7 @@ import type { Avatar } from "./AvatarModal";
 import AvatarModal from "./AvatarModal";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
+import EventDates from "../EventDates/EventDates";
 import Lisa from "../../assets/Lisa.png";
 import Max from "../../assets/max.png";
 import Harry from "../../assets/Harry.png"
@@ -24,6 +25,9 @@ import Jeff from "../../assets/Jeff.png";
 import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 
 /* TYPES */
@@ -41,6 +45,7 @@ interface Resume {
   interviewLink: string;
   avatar?: Avatar;
   reportLink: string;
+  resumeUploadedAt: string | null;
 
 }
 
@@ -439,7 +444,7 @@ const handleScheduleInterview = async (
 
   try {
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/schedule-interview/${resumeId}`,
+      `${API_BASE_URL}/schedule-interview/${resumeId}`,
       {
         method: "POST",
         headers: {
@@ -499,8 +504,7 @@ const handleCopy = (id: string) => {
       setLoading(true);
 
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-select-resumes/${jdId}`,
+        `${API_BASE_URL}/select-resumes/${jdId}`,
         {
           method: "POST",
           headers: {
@@ -541,6 +545,7 @@ select-resumes/${jdId}`,
     email: match.candidate_info?.email || "N/A",
     phone: match.candidate_info?.phone || "N/A",
     location: match.candidate_info?.location || "N/A",
+    resumeUploadedAt: match.resume_uploaded_at || null,
 
     file: match.pdf_url,
     reportLink: match.screening_report_url,
@@ -846,6 +851,7 @@ if (topPercent !== "") {
 </th>}
                 <th>Candidate Id</th>
                 <th>Candidate</th>
+                <th>Uploaded On</th>
                 <th>Resume Score</th>
                 <th>Resume</th>
                 {isAdmin() && <th>Select Avatar</th>}
@@ -886,6 +892,9 @@ if (topPercent !== "") {
                       mobile={resume.phone}
                       location={resume.location}
                     />
+                  </td>
+                  <td>
+                    <EventDates events={[{ value: resume.resumeUploadedAt }]} variant="cell" />
                   </td>
 
                   <td

@@ -32,6 +32,7 @@ from services.cosmos_service import (
     get_screening_results, update_screening_results, get_active_session_count, 
     set_user_active, update_user_last_active, cleanup_expired_sessions, get_active_users,
     get_evaluation, delete_all_screening_results,
+    set_resume_event_date_if_missing,
     get_resumes_grouped_by_state_for_jd 
 )
 from services.document_intelligence import extract_text_from_document_async
@@ -40,6 +41,59 @@ from models.task_models import TaskResponse, ProcessingStage, DeleteAllResponse
 from services.task_manager import task_manager
 import mimetypes
 from spa import setup_spa_serving
+
+RESUME_EVENT_DATE_FIELDS = (
+    "resume_uploaded_at",
+    "interview_scheduled_at",
+    "interview_taken_at",
+)
+
+
+def _resume_event_dates(
+    resume: Optional[Dict[str, Any]],
+    resume_filename: Optional[str] = None,
+) -> Dict[str, Optional[str]]:
+    dates = {field: resume.get(field) if resume else None for field in RESUME_EVENT_DATE_FIELDS}
+    if resume and not dates["resume_uploaded_at"] and resume_filename:
+        uploaded_at = blob_service.get_resume_blob_upload_time(resume_filename)
+        if uploaded_at:
+            dates["resume_uploaded_at"] = uploaded_at
+            set_resume_event_date_if_missing(resume["id"], "resume_uploaded_at", uploaded_at)
+    return dates
+
+
+def _backfill_resume_event_dates() -> None:
+    try:
+        resumes = list_resumes_cosmos()
+        resume_filenames = {
+            os.path.splitext(filename)[0]: filename
+            for filename in blob_service.list_resume_files()
+        }
+
+        for resume in resumes:
+            resume_id = resume.get("id")
+            if not resume_id:
+                continue
+
+            if not resume.get("resume_uploaded_at"):
+                filename = resume_filenames.get(resume_id)
+                uploaded_at = (
+                    blob_service.get_resume_blob_upload_time(filename)
+                    if filename else None
+                )
+                set_resume_event_date_if_missing(resume_id, "resume_uploaded_at", uploaded_at)
+
+            if "interview_scheduled_at" not in resume:
+                set_resume_event_date_if_missing(resume_id, "interview_scheduled_at", None)
+
+            if not resume.get("interview_taken_at"):
+                interview_taken_at = None
+                if resume.get("state") == "completed":
+                    interview_taken_at = blob_service.get_interview_transcript_timestamp(resume_id)
+                set_resume_event_date_if_missing(resume_id, "interview_taken_at", interview_taken_at)
+    except Exception as e:
+        print(f"Error backfilling resume event dates: {str(e)}")
+
 
 app = FastAPI()
 app.background_tasks = set()
@@ -73,6 +127,10 @@ async def update_last_active_middleware(request: Request, call_next):
 
 @app.on_event("startup")
 async def startup_event():
+    backfill_task = asyncio.create_task(asyncio.to_thread(_backfill_resume_event_dates))
+    app.background_tasks.add(backfill_task)
+    backfill_task.add_done_callback(app.background_tasks.discard)
+
     async def periodic_cleanup():
         while True:
             await asyncio.sleep(60)
@@ -217,8 +275,16 @@ async def process_resume_file(file_bytes: bytes, filename: str, task_id: str, fi
         
         await task_manager.update_progress(task_id, file_id, ProcessingStage.COMPLETED, 100)
         document_id = resume_filename.replace(file_ext, "")
-        create_resume(document_id, structured_response, jd_id)
-        await task_manager.update_progress(task_id, file_id, ProcessingStage.COMPLETED, 100, resume_id=document_id)
+        resume_uploaded_at = blob_service.get_resume_blob_upload_time(resume_filename)
+        create_resume(document_id, structured_response, jd_id, resume_uploaded_at)
+        await task_manager.update_progress(
+            task_id,
+            file_id,
+            ProcessingStage.COMPLETED,
+            100,
+            resume_id=document_id,
+            jd_uploaded_at=jd_uploaded_at,
+        )
         
         return {"success": True, "resume_id": document_id, "filename": resume_filename}
     except Exception as e:
@@ -366,9 +432,16 @@ async def process_jd_file(file_bytes: bytes, filename: str, task_id: str, file_i
         
         await task_manager.update_progress(task_id, file_id, ProcessingStage.BLOB_UPLOAD, 100)
         await blob_service.upload_file_to_jd_async(file_bytes, jd_filename)
+        jd_uploaded_at = blob_service.get_jd_blob_upload_time(jd_filename)
         
         document_id = jd_filename.replace(file_ext, "")
-        create_jd(document_id, structured_response, recruiter_comments, None)
+        create_jd(
+            document_id,
+            structured_response,
+            recruiter_comments,
+            None,
+            jd_uploaded_at=jd_uploaded_at,
+        )
         await task_manager.update_progress(task_id, file_id, ProcessingStage.COMPLETED, 100, resume_id=document_id)
         
         return {"success": True, "jd_id": document_id, "filename": jd_filename}
@@ -565,6 +638,7 @@ def get_resumes_by_jd_endpoint(jd_id: str, user=Depends(verify_token)):
             "interview_link": resume.get("interview_link"),
             "jd_id": resume.get("jd_id"),
             "avatar": resume.get("avatar"),
+            **_resume_event_dates(resume, filename),
             "file_url": file_url,
             "source": "cosmos"
         })
@@ -604,6 +678,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
                 "avatar": resume.get("avatar"),
+                **_resume_event_dates(resume),
                 "file_url": file_url,
                 "match_score": None,
                 "match_details": None,
@@ -627,6 +702,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                     "interview_link": None,
                     "jd_id": screening_data.get("jd_id"),
                     "avatar": None,
+                    **_resume_event_dates(None),
                     "file_url": file_url,
                     "match_score": screening_data.get("match_score"),
                     "match_details": screening_data.get("match_details"),
@@ -707,6 +783,7 @@ def get_scheduled_resumes(user=Depends(verify_token)):
                 "jd_id": resume.get("jd_id"),
                 "job_role": job_role,
                 "avatar": resume.get("avatar"),
+                **_resume_event_dates(resume),
                 "file_url": file_url
             })
         return {"resumes": result, "total": len(result)}
@@ -737,6 +814,17 @@ def get_completed_resumes(user=Depends(verify_token)):
                 print(f"Skipping completed resume {resume['id']} - no evaluation found")
                 continue
 
+            event_dates = _resume_event_dates(resume, filename)
+            if not event_dates["interview_taken_at"]:
+                interview_taken_at = blob_service.get_interview_transcript_timestamp(resume["id"])
+                if interview_taken_at:
+                    event_dates["interview_taken_at"] = interview_taken_at
+                    set_resume_event_date_if_missing(
+                        resume["id"],
+                        "interview_taken_at",
+                        interview_taken_at,
+                    )
+
             if evaluation.get("pdf_blob_name"):
                 pdf_blob_name = evaluation.get("pdf_blob_name")
                 evaluation["pdf_blob_url"] = blob_service.generate_interview_sas_url(pdf_blob_name)
@@ -751,6 +839,7 @@ def get_completed_resumes(user=Depends(verify_token)):
                 "jd_id": resume.get("jd_id"),
                 "evaluation": evaluation,
                 "avatar": resume.get("avatar"),
+                **event_dates,
                 "file_url": file_url
             })
         return {"resumes": result, "total": len(result)}
@@ -1003,6 +1092,7 @@ def list_resumes(user=Depends(verify_token)):
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
                 "avatar": resume.get("avatar"),
+                **_resume_event_dates(resume),
                 "file_url": file_url,
                 "source": "cosmos"
             })
@@ -1020,6 +1110,7 @@ def list_resumes(user=Depends(verify_token)):
                     "interview_link": None,
                     "jd_id": None,
                     "avatar": None,
+                    **_resume_event_dates(None),
                     "file_url": file_url,
                     "source": "blob_only"
                 })
@@ -1041,12 +1132,16 @@ def list_jds(user=Depends(verify_token)):
             processed_ids.add(jd_id)
             filename = blob_service.get_jd_filename(jd_id)
             file_url = blob_service.generate_jd_sas_url(filename) if filename else None
+            jd_uploaded_at = jd.get("jd_uploaded_at")
+            if not jd_uploaded_at and filename:
+                jd_uploaded_at = blob_service.get_jd_blob_upload_time(filename)
             jds.append({
                 "id": jd_id,
                 "filename": filename,
                 "metadata": jd.get("metadata", {}),
                 "recruiter_comments": jd.get("recruiter_comments"),
                 "file_url": file_url,
+                "jd_uploaded_at": jd_uploaded_at,
                 "source": "cosmos"
             })
         
@@ -1055,12 +1150,14 @@ def list_jds(user=Depends(verify_token)):
             jd_id = os.path.splitext(filename)[0]
             if jd_id not in processed_ids:
                 file_url = blob_service.generate_jd_sas_url(filename)
+                jd_uploaded_at = blob_service.get_jd_blob_upload_time(filename)
                 jds.append({
                     "id": jd_id,
                     "filename": filename,
                     "metadata": {},
                     "recruiter_comments": None,
                     "file_url": file_url,
+                    "jd_uploaded_at": jd_uploaded_at,
                     "source": "blob_only"
                 })
         
@@ -1114,8 +1211,28 @@ async def select_resumes_for_job(jd_id: str, user=Depends(require_admin)):
         
         all_matches.extend(new_matches)
         all_matches.sort(key=lambda x: x.get("match_score", 0), reverse=True)
+
+        resumes_by_id = {resume["id"]: resume for resume in jd_resumes}
+        resume_filenames = {}
+        if any(not resume.get("resume_uploaded_at") for resume in jd_resumes):
+            resume_filenames = {
+                os.path.splitext(filename)[0]: filename
+                for filename in blob_service.list_resume_files()
+            }
+        cached_dates_changed = False
+        for match in all_matches:
+            resume_id = match.get("resume_id")
+            cached_match = cached_resumes_map.get(resume_id)
+            match.update(
+                _resume_event_dates(
+                    resumes_by_id.get(resume_id),
+                    resume_filenames.get(resume_id),
+                )
+            )
+            if cached_match and match.get("resume_uploaded_at") != cached_match.get("resume_uploaded_at"):
+                cached_dates_changed = True
         
-        if new_matches:
+        if new_matches or cached_dates_changed:
             update_screening_results(jd_id, all_matches)
         
         return {

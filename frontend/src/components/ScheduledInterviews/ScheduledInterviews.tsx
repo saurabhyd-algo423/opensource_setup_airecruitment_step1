@@ -12,6 +12,10 @@ import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
+import EventDates from "../EventDates/EventDates";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 interface Candidate {
   id: string;
@@ -22,6 +26,8 @@ interface Candidate {
   file: string;
   interviewLink: string;
   role: string;   // job role/title from the JD this resume was matched against
+  resumeUploadedAt: string | null;
+  interviewScheduledAt: string | null;
 }
 
 const ScheduledInterviews: React.FC = () => {
@@ -92,7 +98,7 @@ const ScheduledInterviews: React.FC = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/scheduled`,
+          `${API_BASE_URL}/resumes/scheduled`,
           { method: "GET", headers: { Authorization: `Bearer ${token}` } }
         );
         const data = await response.json();
@@ -107,6 +113,8 @@ const ScheduledInterviews: React.FC = () => {
           file: resume.file_url,
           interviewLink: resume.interview_link || "",
           role: resume.job_role || "",
+          resumeUploadedAt: resume.resume_uploaded_at || null,
+          interviewScheduledAt: resume.interview_scheduled_at || null,
         }));
         setCandidates(formattedCandidates);
       } catch (err: any) {
@@ -205,6 +213,7 @@ const ScheduledInterviews: React.FC = () => {
             <tr>
               <th>Candidate Id</th>
               <th>Candidate</th>
+              <th>Dates</th>
               <th>Resume</th>
               {isAdmin() && <th>Notify Candidate</th>}
               {isAdmin() && <th>Cancel Interview</th>}
@@ -214,7 +223,7 @@ const ScheduledInterviews: React.FC = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 5 : 3} style={{ textAlign: "center" }}>Loading...</td>
+                <td colSpan={isAdmin() ? 6 : 4} style={{ textAlign: "center" }}>Loading...</td>
               </tr>
             ) : currentResumes.length > 0 ? (
               currentResumes.map((c) => (
@@ -231,6 +240,15 @@ const ScheduledInterviews: React.FC = () => {
                       email={c.email}
                       mobile={c.phone}
                       location={c.location}
+                    />
+                  </td>
+                  <td>
+                    <EventDates
+                      events={[
+                        { label: "Resume uploaded", value: c.resumeUploadedAt },
+                        { label: "Interview scheduled", value: c.interviewScheduledAt },
+                      ]}
+                      variant="list"
                     />
                   </td>
                   <td>
@@ -269,7 +287,7 @@ const ScheduledInterviews: React.FC = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={isAdmin() ? 5 : 3} style={{ textAlign: "center" }}>No interviews found</td>
+                <td colSpan={isAdmin() ? 6 : 4} style={{ textAlign: "center" }}>No interviews found</td>
               </tr>
             )}
           </tbody>

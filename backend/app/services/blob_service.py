@@ -7,7 +7,7 @@ import os
 import zipfile
 import tempfile
 import shutil
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +226,74 @@ def get_resume_filename(resume_id: str) -> str:
         return None
 
 
+def get_resume_blob_upload_time(filename: str) -> Optional[str]:
+    try:
+        properties = resume_container_client.get_blob_client(filename).get_blob_properties()
+        uploaded_at = properties.creation_time or properties.last_modified
+        return uploaded_at.isoformat() if uploaded_at else None
+    except Exception as e:
+        logger.warning("Could not read upload time for resume blob '%s': %s", filename, e)
+        return None
+
+
+def get_jd_blob_upload_time(filename: str) -> Optional[str]:
+    try:
+        properties = jd_container_client.get_blob_client(filename).get_blob_properties()
+        uploaded_at = properties.creation_time or properties.last_modified
+        return uploaded_at.isoformat() if uploaded_at else None
+    except Exception as e:
+        logger.warning("Could not read upload time for JD blob '%s': %s", filename, e)
+        return None
+
+
+def get_interview_transcript_timestamp(resume_id: str) -> Optional[str]:
+    try:
+        prefixes = (f"{resume_id}/transcription_", f"{resume_id}_transcription")
+        matching_blobs = []
+        for prefix in prefixes:
+            matching_blobs.extend(
+                blob for blob in interview_container_client.list_blobs(name_starts_with=prefix)
+                if blob.name.endswith(".json")
+            )
+        if not matching_blobs:
+            return None
+
+        matching_blobs.sort(key=lambda blob: blob.name, reverse=True)
+        uploaded_at = interview_container_client.get_blob_client(
+            matching_blobs[0].name
+        ).get_blob_properties().last_modified
+        return uploaded_at.isoformat() if uploaded_at else None
+    except Exception as e:
+        logger.warning("Could not read interview transcript timestamp for '%s': %s", resume_id, e)
+        return None
+
+
+def _record_interview_transcript_upload(filename: str, blob_client) -> None:
+    if "/" in filename:
+        resume_id, transcript_name = filename.rsplit("/", 1)
+        if not transcript_name.startswith("transcription_") or not transcript_name.endswith(".json"):
+            return
+    else:
+        resume_id, separator, suffix = filename.rpartition("_transcription")
+        if not separator or not suffix.endswith(".json"):
+            return
+
+    try:
+        uploaded_at = blob_client.get_blob_properties().last_modified
+        if not uploaded_at:
+            return
+
+        from services.cosmos_service import set_resume_event_date_if_missing
+
+        set_resume_event_date_if_missing(
+            resume_id,
+            "interview_taken_at",
+            uploaded_at.isoformat(),
+        )
+    except Exception as e:
+        logger.warning("Could not record interview timestamp for '%s': %s", resume_id, e)
+
+
 def get_resume_file_extension(resume_id: str) -> str:
     filename = get_resume_filename(resume_id)
     if filename:
@@ -357,6 +425,7 @@ async def upload_file_to_interview_async(file_bytes, filename):
     try:
         blob_client = interview_container_client.get_blob_client(filename)
         await loop.run_in_executor(None, lambda: blob_client.upload_blob(file_bytes, overwrite=True))
+        _record_interview_transcript_upload(filename, blob_client)
         logger.info("File '%s' uploaded to interview container successfully", filename)
         return blob_client.url
     except Exception as e:
@@ -368,6 +437,7 @@ def upload_file_to_interview(file_bytes, filename):
     try:
         blob_client = interview_container_client.get_blob_client(filename)
         blob_client.upload_blob(file_bytes, overwrite=True)
+        _record_interview_transcript_upload(filename, blob_client)
         print(f"File {filename} uploaded to interview container successfully")
         return blob_client.url
     except Exception as e:

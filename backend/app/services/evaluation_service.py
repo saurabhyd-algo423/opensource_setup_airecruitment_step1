@@ -2,8 +2,16 @@
 import time
 from typing import Dict, Any, Optional, Tuple
 from datetime import datetime
-from services.cosmos_service import get_resume, get_jd, save_evaluation
-from services.blob_service import get_file_from_interview_container
+from services.cosmos_service import (
+    get_resume,
+    get_jd,
+    save_evaluation,
+    set_resume_event_date_if_missing,
+)
+from services.blob_service import (
+    get_file_from_interview_container,
+    get_interview_transcript_timestamp,
+)
 from services.technical_evaluator import TechnicalEvaluator
 from services.soft_skills_evaluator import SoftSkillsEvaluator
 from services.data_transformer import DataTransformer
@@ -52,6 +60,14 @@ class EvaluationService:
             transcription = self._get_transcription(resume_id)
             if not transcription:
                 return False, None, f"Interview transcription not found for resume {resume_id}. Expected file: {resume_id}_transcription.txt in interview-files container"
+
+            interview_taken_at = get_interview_transcript_timestamp(resume_id)
+            if interview_taken_at:
+                set_resume_event_date_if_missing(
+                    resume_id,
+                    "interview_taken_at",
+                    interview_taken_at,
+                )
             
             print(f"✅ Transcription found, length: {len(transcription)} characters")
             

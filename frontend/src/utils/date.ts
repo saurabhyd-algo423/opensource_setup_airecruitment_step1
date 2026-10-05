@@ -4,11 +4,9 @@ export const fmtDate = (value?: string | number | Date | null): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
 };
 
 export const fmtTime = (value?: string | number | Date | null): string => {

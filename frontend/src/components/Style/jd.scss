@@ -334,10 +334,16 @@ $error-color: #dc2626;
       text-overflow: ellipsis;
     }
 
-    &:hover .resume-name {
-      white-space: normal;
-      position: absolute;
-      z-index: 10;
+    > .event-dates {
+      width: 100%;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    > .event-dates .event-date {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
     }
 
     &:hover .delete-icon {

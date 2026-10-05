@@ -8,6 +8,10 @@ import { toast } from "react-toastify";
 import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAdmin } from "../../utils/pii";
+import EventDates from "../EventDates/EventDates";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 interface Resume {
   id: string;
@@ -15,6 +19,7 @@ interface Resume {
   file: string;
   jd_id: string;
   originalFile: string;
+  resumeUploadedAt: string | null;
 }
 
 interface JD {
@@ -142,8 +147,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-resumes/by-jd/${filterJd}`,
+        `${API_BASE_URL}/resumes/by-jd/${filterJd}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -171,6 +175,7 @@ resumes/by-jd/${filterJd}`,
         file: item.file_url,
         jd_id: item.jd_id,
         originalFile: item.metadata?.source_file || "",
+        resumeUploadedAt: item.resume_uploaded_at || null,
       }));
 
       setResumes(formattedResumes);
@@ -270,6 +275,7 @@ const getFileType = (url: string, originalFile: string) => {
       file: "",
       jd_id: data.jd_id,
       originalFile: "",
+      resumeUploadedAt: null,
     },
     ...prev,
   ]);
@@ -726,7 +732,11 @@ const overallProgress =
   )}
 </div>
               </div>
-              <div className="resume-name">{resume.name}</div>
+              <div className="resume-name" title={resume.name}>{resume.name}</div>
+              <EventDates
+                events={[{ label: "Uploaded", value: resume.resumeUploadedAt }]}
+                variant="card"
+              />
             </div>
           ))}
         </div>

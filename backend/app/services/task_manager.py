@@ -36,7 +36,8 @@ class TaskManager:
             self.tasks[task_id].updated_at = time.time()
     
     async def update_progress(self, task_id: str, file_id: str, stage: ProcessingStage, 
-                             progress: int, resume_id: str = None, error: str = None):
+                             progress: int, resume_id: str = None, error: str = None,
+                             jd_uploaded_at: str = None):
         if task_id in self.tasks:
             task = self.tasks[task_id]
             for file in task.files:
@@ -56,13 +57,22 @@ class TaskManager:
             task.updated_at = time.time()
             
             # Send WebSocket update
-            await self.send_update(task_id, file_id, stage, progress, resume_id, error)
+            await self.send_update(
+                task_id,
+                file_id,
+                stage,
+                progress,
+                resume_id,
+                error,
+                jd_uploaded_at,
+            )
     
     async def register_websocket(self, task_id: str, websocket: WebSocket):
         self.websockets[task_id] = websocket
     
     async def send_update(self, task_id: str, file_id: str, stage: ProcessingStage, 
-                         progress: int, resume_id: str = None, error: str = None):
+                         progress: int, resume_id: str = None, error: str = None,
+                         jd_uploaded_at: str = None):
         if task_id in self.websockets:
             try:
                 update = ProgressUpdate(
@@ -72,6 +82,7 @@ class TaskManager:
                     stage=stage,
                     progress=progress,
                     resume_id=resume_id,
+                    jd_uploaded_at=jd_uploaded_at,
                     error=error
                 )
                 await self.websockets[task_id].send_json(update.dict())

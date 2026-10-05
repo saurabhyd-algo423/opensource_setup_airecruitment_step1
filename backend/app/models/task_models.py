@@ -109,6 +109,7 @@ class ProgressUpdate(BaseModel):
     stage: ProcessingStage
     progress: int
     resume_id: Optional[str] = None
+    jd_uploaded_at: Optional[str] = None
     error: Optional[str] = None
 
 class DeleteAllResponse(BaseModel):
