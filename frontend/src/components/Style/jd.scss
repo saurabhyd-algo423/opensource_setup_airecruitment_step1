@@ -278,6 +278,10 @@ $error-color: #dc2626;
       z-index: 50;
     }
 
+    .fi-name {
+      font-weight: 700;
+    }
+
     .pdf-card {
       /* block-level flex so it is as wide as its content (120px FileIcon) */
       margin-top: 30px;
