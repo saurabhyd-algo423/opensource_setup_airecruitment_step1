@@ -248,7 +248,7 @@ $error-color: #dc2626;
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 40px;
-    padding: 0 60px;
+    padding: 0 60px 50px;
     transition: 0.3s ease;
   }
 
@@ -264,17 +264,24 @@ $error-color: #dc2626;
 
   /* ================= CARD ================= */
   .resume-card {
+    /* One shared column so icon, name and date share a center line */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
     cursor: pointer;
     transition: 0.2s ease;
+    position: relative;
 
     &:hover {
       transform: translateY(-6px);
+      z-index: 50;
     }
 
     .pdf-card {
+      /* block-level flex so it is as wide as its content (120px FileIcon) */
       margin-top: 30px;
-      width: 130px;
+      width: 120px;
       border-radius: 14px;
       position: relative;
       display: flex;
@@ -293,6 +300,7 @@ $error-color: #dc2626;
         }
       }
 
+      /* Legacy emoji icon — kept for any pages not yet migrated */
       .pdf-icon {
         margin-top: -35px;
         font-size: 120px;
@@ -334,10 +342,11 @@ $error-color: #dc2626;
       text-overflow: ellipsis;
     }
 
+    /* Align EventDates width to the icon so date sits on the same center line */
     > .event-dates {
-      width: 100%;
-      margin: 0 auto;
-      align-items: stretch;
+      width: 120px;
+      margin: 0;
+      align-items: center;
     }
 
     > .event-dates .event-date {
@@ -346,12 +355,13 @@ $error-color: #dc2626;
       text-align: center;
     }
 
-    /* ── Trash-circle button — appears top-right of icon on hover ── */
+    /* Second .pdf-card block — trash-circle positioning (same sizing as above) */
     .pdf-card {
       position: relative;
-      display: inline-flex;
+      display: flex;
       align-items: flex-start;
       justify-content: center;
+      width: 120px;
       margin-top: 30px;
     }
 

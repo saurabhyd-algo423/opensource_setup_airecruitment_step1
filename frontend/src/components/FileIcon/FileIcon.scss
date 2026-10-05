@@ -1,11 +1,11 @@
-/* FileIcon — 120×140 fixed body, no emoji */
+/* FileIcon — 120×140 fixed body with lavender SVG, structured downward hover box */
 
 /* ── Root wrapper — fixed footprint so nothing shifts ── */
 .fi-root {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  width: 120px;          /* matches spec */
+  width: 120px;
   flex-shrink: 0;
 }
 
@@ -14,68 +14,18 @@
   position: relative;
   width: 120px;
   height: 140px;
-  background: #ffffff;
-  border-radius: 6px;
-  border: 1.5px solid #d1d5db;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
   flex-shrink: 0;
-
-  /* Dog-ear top-right corner */
-  &::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 22px;
-    height: 22px;
-    background: linear-gradient(
-      225deg,
-      #e5e7eb 50%,
-      #ffffff 50%
-    );
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 6px;
-  }
-}
-
-/* ── Dog-ear shadow fold ── */
-.fi-fold {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 22px;
-  height: 22px;
-  z-index: 1;
-  /* The ::after on fi-body draws the shape; this is kept for potential extra styling */
-}
-
-/* ── Type badge (PDF strip / W) ── */
-.fi-badge {
-  position: absolute;
-  bottom: 22px;
-  left: 0;
-  right: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.5px;
-  height: 32px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
 }
 
-.fi-badge--pdf {
-  background: #dc2626;       /* red */
-  color: #ffffff;
-}
-
-.fi-badge--word {
-  background: #1d4ed8;       /* blue */
-  color: #ffffff;
-  font-size: 22px;
-  border-radius: 2px;
-  left: 14px;
-  right: 14px;
+.fi-svg {
+  width: 120px;
+  height: 140px;
+  display: block;
+  user-select: none;
 }
 
 /* ── Name slot ── */
@@ -83,6 +33,11 @@
   position: relative;        /* anchor for tooltip */
   width: 120px;
   margin-top: 6px;
+  z-index: 2;
+
+  &:hover {
+    z-index: 100;
+  }
 }
 
 .fi-name {
@@ -98,27 +53,59 @@
   line-height: 1.4;
 }
 
-/* ── Hover tooltip — white box, nothing moves ── */
+/* ── Hover tooltip — opens downward from name line ── */
 .fi-tooltip {
   display: none;
   position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(100% + 4px);
+  width: max-content;
+  min-width: 180px;
+  max-width: 260px;
   background: #ffffff;
-  color: #111827;
-  font-size: 12px;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.4;
-  padding: 5px 8px;
-  border-radius: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
   border: 1px solid #e5e7eb;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
   white-space: normal;
-  word-break: break-word;
-  max-width: 200px;
+  overflow-wrap: break-word;
+  word-break: normal;
   text-align: center;
-  z-index: 100;
-  pointer-events: none;
+  z-index: 1000;
+  pointer-events: auto; /* pointer can move onto box without closing or flickering */
+
+  /* Invisible hover bridge to eliminate gap flicker */
+  &::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 0;
+    right: 0;
+    height: 6px;
+  }
+
+  /* Centered placement (default) */
+  &--center {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* Last column / right-edge screen protection */
+  &--right {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  /* First column / left-edge screen protection */
+  &--left {
+    left: 0;
+    right: auto;
+    transform: none;
+  }
 }
 
 .fi-name-wrap:hover .fi-tooltip {
