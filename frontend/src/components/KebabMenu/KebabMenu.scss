@@ -1,0 +1,96 @@
+// Styles for the KebabMenu (three-dot) component used on JD and Status Dashboard cards
+
+$primary: #2563eb;
+$primary-hover: #1d4ed8;
+$danger: #dc2626;
+$danger-hover: #991b1b;
+
+// The ⋮ trigger button — always visible, white circle with soft shadow
+.kebab-btn {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  z-index: 10;
+
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #6b7280;
+  font-size: 18px;
+  line-height: 1;
+  transition: color 0.15s, box-shadow 0.15s, background 0.15s;
+
+  // Blue on hover or when menu is open
+  &:hover,
+  &--open {
+    color: $primary;
+    box-shadow: 0 2px 12px rgba(37, 99, 235, 0.28);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  .kebab-dots {
+    // Keep the three dots vertically centered
+    display: block;
+    margin-top: -2px;
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+// Portal-rendered dropdown list — rendered into document.body, so it is never clipped
+.kebab-menu {
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  margin: 0;
+  list-style: none;
+  // z-index set inline via style prop (99999)
+
+  .kebab-item {
+    display: block;
+    width: 100%;
+    padding: 10px 16px;
+    background: none;
+    border: none;
+    text-align: left;
+    font-size: 14px;
+    color: #374151;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover {
+      background: #f3f4f6;
+      color: $primary;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $primary;
+      outline-offset: -2px;
+    }
+
+    // Danger variant used for Delete
+    &--danger {
+      color: $danger;
+
+      &:hover {
+        background: #fef2f2;
+        color: $danger-hover;
+      }
+    }
+  }
+}

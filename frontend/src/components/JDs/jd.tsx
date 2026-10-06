@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
 import "../Style/jd.scss";
-import { FaSearch, FaTrash } from "react-icons/fa";
+import { FaSearch } from "react-icons/fa";
 import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 import EventDates from "../EventDates/EventDates";
 import FileIcon from "../FileIcon/FileIcon";
+import KebabMenu from "../KebabMenu/KebabMenu";
+import PdfModal from "../Modals/Pdfmodal";
+import { downloadJdFile } from "../../utils/download";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
@@ -33,9 +36,9 @@ const [comment, setComment] = useState("");
   const [completedCount, setCompletedCount] = useState(0);
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [totalFiles, setTotalFiles] = useState(0);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteProgress, setDeleteProgress] = useState(0);
+  const [viewJd, setViewJd] = useState<{ url: string; name: string; id: string } | null>(null);
 
   const [progressData, setProgressData] = useState<
     Record<string, {
@@ -123,6 +126,29 @@ const [comment, setComment] = useState("");
   }, []);
 
 
+  /* ---------------- VIEW / DOWNLOAD HANDLERS ---------------- */
+  const handleViewJd = async (jd: JD) => {
+    const token = localStorage.getItem("token");
+    if (!token) { handleSessionExpired(); return; }
+    try {
+      const res = await fetch(`${API_BASE_URL}/jd/${jd.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) { handleSessionExpired(); return; }
+      if (!res.ok) throw new Error("Failed to load JD");
+      const data = await res.json();
+      const sasUrl = data.file_url;
+      if (!sasUrl) { toast.error("JD file not available."); return; }
+      const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(sasUrl)}&embedded=true`;
+      setViewJd({ url: viewerUrl, name: jd.name, id: jd.id });
+    } catch (err: any) {
+      toast.error(err.message || "Could not open JD.");
+    }
+  };
+
+  const handleDownloadJd = (jd: JD) =>
+    downloadJdFile(jd.id, jd.name, undefined);
+
   const deleteJdAPI = async (jdId: string, token: string) => {
 
     const response = await fetch(`${API_BASE_URL}/jd/${jdId}`, {
@@ -162,7 +188,6 @@ const [comment, setComment] = useState("");
 
     setDeletingId(id);
     setDeleteProgress(20);
-    setIsDeleting(id);
 
     try {
       setDeleteProgress(50);
@@ -186,7 +211,6 @@ const [comment, setComment] = useState("");
   }
     } finally {
       setDeletingId(null);
-      setIsDeleting(null);
       setDeleteProgress(0);
     }
   };
@@ -486,21 +510,27 @@ const [comment, setComment] = useState("");
               }
             >
 
-              {/* Trash icon — admin only, on hover, top-right of icon */}
+              {/* Three-dot kebab menu — always visible, top-right of file icon */}
               <div className="pdf-card">
-                {isAdmin() && (
-                  <button
-                    className={`card-trash-btn ${isDeleting === jd.id ? "deleting" : ""}`}
-                    aria-label={`Delete ${jd.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(jd.id);
-                    }}
-                    style={{ opacity: isDeleting === jd.id ? 0.5 : undefined, cursor: isDeleting === jd.id ? "not-allowed" : undefined }}
-                  >
-                    <FaTrash />
-                  </button>
-                )}
+                <KebabMenu
+                  ariaLabel={`Options for ${jd.name}`}
+                  items={[
+                    {
+                      label: "View",
+                      onClick: () => handleViewJd(jd),
+                    },
+                    {
+                      label: "Download",
+                      onClick: () => handleDownloadJd(jd),
+                    },
+                    {
+                      label: "Delete",
+                      onClick: () => handleDelete(jd.id),
+                      className: "kebab-item--danger",
+                      hidden: !isAdmin(),
+                    },
+                  ]}
+                />
                 <FileIcon filename={jd.name} displayName={jd.name} />
               </div>
 
@@ -515,6 +545,15 @@ const [comment, setComment] = useState("");
 
         </div>)}
 
+      {/* JD viewer modal */}
+      {viewJd && (
+        <PdfModal
+          pdfUrl={viewJd.url}
+          title={viewJd.name}
+          onClose={() => setViewJd(null)}
+          onDownload={() => downloadJdFile(viewJd.id, viewJd.name, undefined)}
+        />
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (

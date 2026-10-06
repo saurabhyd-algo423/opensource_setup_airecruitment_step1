@@ -6,6 +6,9 @@ import { toast } from "react-toastify";
 import { FaSearch } from "react-icons/fa";
 import EventDates from "../EventDates/EventDates";
 import FileIcon from "../FileIcon/FileIcon";
+import KebabMenu from "../KebabMenu/KebabMenu";
+import PdfModal from "../Modals/Pdfmodal";
+import { downloadJdFile } from "../../utils/download";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
@@ -25,6 +28,7 @@ const JdStatus: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [animate, setAnimate] = useState(false);
   const [fetchLoading, setFetchLoading] = useState<boolean>(true);
+  const [viewJd, setViewJd] = useState<{ url: string; name: string; id: string } | null>(null);
 
 
   const itemsPerPage = 14;
@@ -96,6 +100,29 @@ const JdStatus: React.FC = () => {
 
     fetchResumes();
   }, []);
+
+  /* ---------------- VIEW / DOWNLOAD HANDLERS ---------------- */
+  const handleViewJd = async (jd: JD) => {
+    const token = localStorage.getItem("token");
+    if (!token) { handleSessionExpired(); return; }
+    try {
+      const res = await fetch(`${API_BASE_URL}/jd/${jd.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) { handleSessionExpired(); return; }
+      if (!res.ok) throw new Error("Failed to load JD");
+      const data = await res.json();
+      const sasUrl = data.file_url;
+      if (!sasUrl) { toast.error("JD file not available."); return; }
+      const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(sasUrl)}&embedded=true`;
+      setViewJd({ url: viewerUrl, name: jd.name, id: jd.id });
+    } catch (err: any) {
+      toast.error(err.message || "Could not open JD.");
+    }
+  };
+
+  const handleDownloadJd = (jd: JD) =>
+    downloadJdFile(jd.id, jd.name, undefined);
 
 
 
@@ -187,6 +214,19 @@ const JdStatus: React.FC = () => {
             >
 
               <div className="pdf-card">
+                <KebabMenu
+                  ariaLabel={`Options for ${jd.name}`}
+                  items={[
+                    {
+                      label: "View",
+                      onClick: () => handleViewJd(jd),
+                    },
+                    {
+                      label: "Download",
+                      onClick: () => handleDownloadJd(jd),
+                    },
+                  ]}
+                />
                 <FileIcon filename={jd.name} displayName={jd.name} />
               </div>
 
@@ -201,6 +241,15 @@ const JdStatus: React.FC = () => {
 
         </div>)}
 
+      {/* JD viewer modal */}
+      {viewJd && (
+        <PdfModal
+          pdfUrl={viewJd.url}
+          title={viewJd.name}
+          onClose={() => setViewJd(null)}
+          onDownload={() => downloadJdFile(viewJd.id, viewJd.name, undefined)}
+        />
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (
