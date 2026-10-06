@@ -42,8 +42,8 @@ $primary-active: #1e40af;
     }
 
     &:focus-visible {
-      outline: none;
-      background: $primary-hover;
+      outline: 2px solid #ffffff;
+      outline-offset: -2px;
     }
 
     &:disabled {
@@ -81,8 +81,8 @@ $primary-active: #1e40af;
     }
 
     &:focus-visible {
-      outline: none;
-      background: $primary-hover;
+      outline: 2px solid #ffffff;
+      outline-offset: -2px;
     }
 
     &:disabled {

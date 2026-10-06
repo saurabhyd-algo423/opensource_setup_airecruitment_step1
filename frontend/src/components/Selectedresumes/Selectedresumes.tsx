@@ -908,7 +908,7 @@ if (topPercent !== "") {
 
             <tbody>
 
-              {currentResumes.map((resume, index) => (
+              {currentResumes.length > 0 ? currentResumes.map((resume, index) => (
 
                 <tr key={index}>
                   {isAdmin() && <td>
@@ -1009,7 +1009,13 @@ if (topPercent !== "") {
 
                 </tr>
 
-              ))}
+              )) : (
+                <tr>
+                  <td colSpan={isAdmin() ? 9 : 6} style={{ textAlign: "center" }}>
+                    No candidates found
+                  </td>
+                </tr>
+              )}
 
             </tbody>
 
