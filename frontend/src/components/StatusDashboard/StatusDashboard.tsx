@@ -131,7 +131,7 @@ const handleDownload = async () => {
     const token = localStorage.getItem("token");
 
     const res = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jd/${jdId}/dashboard-export`,
+      `${API_BASE_URL}/jd/${jdId}/dashboard-export`,
       {
         method: "GET",
         headers: {

@@ -1,8 +1,29 @@
 import io
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from typing import Dict, Any, List, Optional
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+
+
+UI_TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+
+def _excel_event_datetime(value: Any) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        parsed = (
+            value
+            if isinstance(value, datetime)
+            else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        )
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UI_TIMEZONE)
+        return parsed.astimezone(UI_TIMEZONE).replace(tzinfo=None)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 class ExcelExportService:
@@ -45,12 +66,14 @@ class ExcelExportService:
         candidates: List[Dict[str, Any]],
         count: int,
         jd_title: str = "",
-        is_completed: bool = False
+        is_completed: bool = False,
+        date_fields: Optional[List[tuple[str, str, str]]] = None,
     ):
         sheet = workbook.create_sheet(title=sheet_name)
+        date_fields = date_fields or []
 
         # Determine column count based on sheet type
-        num_cols = 7 if is_completed else 5
+        num_cols = 5 + len(date_fields) + (2 if is_completed else 0)
         last_col_letter = get_column_letter(num_cols)
 
         # ── Row 1: JD Title ──────────────────────────────────────────────
@@ -75,10 +98,10 @@ class ExcelExportService:
         sheet.row_dimensions[2].height = 18
 
         # ── Row 3: Column Headers ────────────────────────────────────────
+        headers = ['ID', 'Name', 'Email', 'Phone', 'Location']
+        headers.extend(label for label, _, _ in date_fields)
         if is_completed:
-            headers = ['ID', 'Name', 'Email', 'Phone', 'Location', 'Evaluation Score', 'Hiring Recommendation']
-        else:
-            headers = ['ID', 'Name', 'Email', 'Phone', 'Location']
+            headers.extend(['Evaluation Score', 'Hiring Recommendation'])
 
         for col_idx, header in enumerate(headers, start=1):
             cell = sheet.cell(row=3, column=col_idx)
@@ -100,6 +123,10 @@ class ExcelExportService:
                     candidate.get('phone', '') or 'N/A',
                     candidate.get('location', '') or 'N/A',
                 ]
+                fields.extend(
+                    _excel_event_datetime(candidate.get(field)) or '—'
+                    for _, field, _ in date_fields
+                )
 
                 if is_completed:
                     fields.append(candidate.get('evaluation_score', 'N/A'))
@@ -109,7 +136,13 @@ class ExcelExportService:
                     cell = sheet.cell(row=row_idx, column=col_idx)
                     cell.value = value
                     cell.border = self.border
-                    cell.alignment = Alignment(horizontal='left', vertical='center')
+                    is_date_column = 6 <= col_idx < 6 + len(date_fields)
+                    cell.alignment = Alignment(
+                        horizontal='center' if is_date_column else 'left',
+                        vertical='center',
+                    )
+                    if is_date_column and isinstance(value, datetime):
+                        cell.number_format = date_fields[col_idx - 6][2]
                     if row_fill:
                         cell.fill = row_fill
 
@@ -119,8 +152,8 @@ class ExcelExportService:
                     rec_fill = self.get_recommendation_fill(recommendation)
                     if rec_fill:
                         # Color both Evaluation Score and Hiring Recommendation cells
-                        sheet.cell(row=row_idx, column=6).fill = rec_fill
-                        sheet.cell(row=row_idx, column=7).fill = rec_fill
+                        sheet.cell(row=row_idx, column=num_cols - 1).fill = rec_fill
+                        sheet.cell(row=row_idx, column=num_cols).fill = rec_fill
         else:
             cell = sheet.cell(row=4, column=1)
             cell.value = "No candidates in this state"
@@ -132,6 +165,11 @@ class ExcelExportService:
         # ── Auto column widths ───────────────────────────────────────────
         for col_idx in range(1, num_cols + 1):
             column_letter = get_column_letter(col_idx)
+            if 6 <= col_idx < 6 + len(date_fields):
+                date_index = col_idx - 6
+                is_interviewed = date_fields[date_index][0] == 'Interviewed'
+                sheet.column_dimensions[column_letter].width = 22 if is_interviewed else 18
+                continue
             max_length = 0
             for row_idx in range(1, sheet.max_row + 1):
                 cell_value = sheet.cell(row=row_idx, column=col_idx).value
@@ -155,12 +193,19 @@ class ExcelExportService:
         workbook.remove(default_sheet)
 
         state_mappings = [
-            ('screening',  'Screening',  False),
-            ('scheduled',  'Scheduled',  False),
-            ('completed',  'Completed',  True),
+            ('screening', 'Screening', False, [('Resume Uploaded', 'resume_uploaded_at', 'DD MMM YYYY')]),
+            ('scheduled', 'Scheduled', False, [
+                ('Resume Uploaded', 'resume_uploaded_at', 'DD MMM YYYY'),
+                ('Interview Scheduled', 'interview_scheduled_at', 'DD MMM YYYY'),
+            ]),
+            ('completed', 'Completed', True, [
+                ('Resume Uploaded', 'resume_uploaded_at', 'DD MMM YYYY'),
+                ('Interview Scheduled', 'interview_scheduled_at', 'DD MMM YYYY'),
+                ('Interviewed', 'interview_taken_at', 'DD MMM YYYY HH:MM'),
+            ]),
         ]
 
-        for state_key, sheet_name, is_completed in state_mappings:
+        for state_key, sheet_name, is_completed, date_fields in state_mappings:
             candidates = grouped_data.get(state_key, [])
             count = len(candidates)
             self.create_state_sheet(
@@ -170,7 +215,8 @@ class ExcelExportService:
                 candidates=candidates,
                 count=count,
                 jd_title=jd_title,
-                is_completed=is_completed
+                is_completed=is_completed,
+                date_fields=date_fields,
             )
 
         excel_file = io.BytesIO()
