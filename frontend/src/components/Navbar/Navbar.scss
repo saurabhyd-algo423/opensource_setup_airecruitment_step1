@@ -118,6 +118,16 @@ $error-color: #dc2626;
   font-weight: 500;
   transition: all 0.3s ease;
 
+  &--active {
+    background-color: #15803d;
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
   &:hover {
     background-color: #15803d;
     transform: translateY(-1px);

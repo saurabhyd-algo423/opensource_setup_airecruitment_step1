@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "../Style/jd.scss";
+import "./JdStatus.scss";
 import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -180,6 +181,7 @@ const JdStatus: React.FC = () => {
           <FaSearch />
 
         </div>
+        <h1 className="status-overview-title">Status Dashboard</h1>
 </div>
       </div>
 

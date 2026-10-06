@@ -180,6 +180,7 @@ const Navbar = () => {
     }
     return false;
   };
+  const isStatusDashboardActive = location.pathname === "/status-dashboard" || location.pathname.startsWith("/status/");
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
@@ -258,7 +259,11 @@ const Navbar = () => {
             )}
           </div>
 
-          <button className="status-btn" onClick={goToStatusDashboard}>
+          <button
+            className={`status-btn${isStatusDashboardActive ? " status-btn--active" : ""}`}
+            onClick={goToStatusDashboard}
+            aria-current={isStatusDashboardActive ? "page" : undefined}
+          >
             Status Dashboard
           </button>
 
