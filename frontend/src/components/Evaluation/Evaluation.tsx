@@ -15,6 +15,8 @@ import { isAdmin } from "../../utils/pii";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import EventDates from "../EventDates/EventDates";
 import JdPill from "../JdPill/JdPill";
+import BulkDownloadMenu from "../BulkDownloadMenu/BulkDownloadMenu";
+import type { BulkCandidate } from "../BulkDownloadMenu/BulkDownloadMenu";
 
 
 /* ================= TYPES ================= */
@@ -85,6 +87,8 @@ interface Candidate {
   interviewScore: number;
   resumeUrl: string;
   reportUrl: string;
+  resumeAvailable: boolean;
+  reportAvailable: boolean;
   interviewLink: string;
   resumeUploadedAt: string | null;
   interviewScheduledAt: string | null;
@@ -116,6 +120,8 @@ const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
 
   resumeUrl: item.file_url || "",
   reportUrl: item.evaluation?.pdf_blob_url || "",
+  resumeAvailable: Boolean(item.file_url),
+  reportAvailable: Boolean(item.evaluation?.pdf_blob_url || item.evaluation?.pdf_blob_name),
   interviewLink: item.interview_link || "",
   resumeUploadedAt: item.resume_uploaded_at || null,
   interviewScheduledAt: item.interview_scheduled_at || null,
@@ -163,7 +169,6 @@ const Evaluation: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const [isDownloading, setIsDownloading] = useState(false);
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
   /* ================= FETCH JDS & CANDIDATES ================= */
@@ -307,76 +312,6 @@ const Evaluation: React.FC = () => {
       setCurrentPage(1);
     }
   };
-  /* ================= DOWNLOAD ================= */
-
-  const handleDownloadAll = async (resumeIds: string[]) => {
-    if (!isAdmin()) {
-      toast.error("Only admins can download evaluation reports.");
-      return;
-    }
-    try {
-      setIsDownloading(true);
-      const token = localStorage.getItem("token");
-
-      const res = await fetch(`${API_BASE_URL}/download-evaluation-reports`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(resumeIds),
-      });
-
-      // 🚨 handle session expiry
-      if (res.status === 401) {
-        localStorage.removeItem("token");
-        window.location.href = "/";
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error("Download failed");
-      }
-
-      // 📦 get file
-      const blob = await res.blob();
-
-      // 🔍 detect file type
-      const contentType = res.headers.get("Content-Type");
-
-      let fileName = "evaluation_report";
-      console.log(contentType);
-      if (resumeIds.length === 1) {
-        // single file
-        if (contentType?.includes("pdf")) fileName += ".pdf";
-        else if (contentType?.includes("word")) fileName += ".docx";
-        else fileName += ".pdf";
-      } else {
-        // multiple → zip
-        fileName += ".zip";
-      }
-
-      // 📄 download
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.setAttribute("download", fileName);
-
-      document.body.appendChild(link);
-      link.click();
-
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      setIsDownloading(false);
-      toast.success("Report downloaded Successfully...")
-    } catch (err) {
-      setIsDownloading(false);
-      toast.success("Error while Report downloading...")
-      console.error("Download error:", err);
-    }
-  };
-
   /* ================= FILTER ================= */
 
   let filtered = candidates.filter((c) => {
@@ -449,14 +384,19 @@ const Evaluation: React.FC = () => {
       <div className="schedule-header">
         <div className="left-actions">
           <div className="title">
-            {isAdmin() && <button
-              className={`download-btn ${selectedIds.length === 0 ? "disabled" : ""
-                }`}
-              disabled={selectedIds.length === 0}
-              onClick={() => handleDownloadAll(selectedIds)}
-            >
-              {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`}
-            </button>}
+            {isAdmin() && (
+            <BulkDownloadMenu
+              selectedIds={selectedIds}
+              candidates={candidates.map((c): BulkCandidate => ({
+                id: c.id,
+                name: c.name,
+                resumeAvailable: c.resumeAvailable,
+                reportAvailable: c.reportAvailable,
+              }))}
+              pageType="evaluation"
+              jobTitle={selectedJd ? (jdOptions.find((j) => j.id === selectedJd)?.name ?? "") : ""}
+            />
+          )}
             Evaluation
           </div>
         </div>

@@ -1,0 +1,112 @@
+// Styles for the BulkDownloadMenu trigger button and portal dropdown
+$primary: #1976d2;
+$primary-dark: #1565c0;
+$disabled-bg: #bdbdbd;
+
+/* ---- Trigger button ---- */
+.bulk-dl-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: $primary;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+  animation: bdm-fadein 0.3s ease;
+
+  &:hover:not(:disabled) {
+    background: $primary-dark;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &.bulk-dl-trigger--open {
+    background: $primary-dark;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.25);
+  }
+
+  &.bulk-dl-trigger--disabled,
+  &:disabled {
+    background: $disabled-bg;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+@keyframes bdm-fadein {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Portal dropdown ---- */
+.bulk-dl-menu {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  animation: bdm-drop 0.15s ease;
+}
+
+@keyframes bdm-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Menu items ---- */
+.bulk-dl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.13s ease;
+
+  &:hover {
+    background: #f0f7ff;
+    color: $primary;
+
+    .bulk-dl-item-count {
+      color: $primary;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+  }
+}
+
+.bulk-dl-item-label {
+  flex: 1;
+}
+
+.bulk-dl-item-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  background: #f1f5f9;
+  border-radius: 20px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  transition: color 0.13s ease;
+}

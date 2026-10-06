@@ -18,6 +18,8 @@ import AvatarModal from "./AvatarModal";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 import EventDates from "../EventDates/EventDates";
+import BulkDownloadMenu from "../BulkDownloadMenu/BulkDownloadMenu";
+import type { BulkCandidate } from "../BulkDownloadMenu/BulkDownloadMenu";
 import Lisa from "../../assets/Lisa.png";
 import Max from "../../assets/max.png";
 import Harry from "../../assets/Harry.png"
@@ -87,7 +89,6 @@ const SelectedResumes: React.FC = () => {
   const [topN, setTopN] = useState<number | "">("");
   const [topPercent, setTopPercent] = useState<number | "">("");
   const [minScore, setMinScore] = useState<number | "">("");
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -352,72 +353,6 @@ const handleRejectAll = async () => {
 };
 
   /* FETCH MATCHED RESUMES */
-
-const handleDownloadAll = async (resumeIds: string[]) => {
-  try {
-    setIsDownloading(true);
-    const token = localStorage.getItem("token");
-
-    const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/download-resumes", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(resumeIds),
-    });
-
-    // 🚨 handle session expiry
-    if (res.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/";
-      return;
-    }
-
-    if (!res.ok) {
-      throw new Error("Download failed");
-    }
-
-    // 📦 get file
-    const blob = await res.blob();
-
-    // 🔍 detect file type
-    const contentType = res.headers.get("Content-Type");
-
-    let fileName = "resumes";
-      console.log(contentType);
-    if (resumeIds.length === 1) {
-      // single file
-      if (contentType?.includes("pdf")) fileName += ".pdf";
-      else if (contentType?.includes("word")) fileName += ".docx";
-      else fileName += ".pdf";
-    } else {
-      // multiple → zip
-      fileName += ".zip";
-    }
-
-    // 📄 download
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.setAttribute("download", fileName);
-
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-    setIsDownloading(false);
-    toast.success("Resume Downloaded Successfully.");
-
-  } catch (err) {
-    setIsDownloading(false);
-    toast.error("Error while downloading...");
-    console.error("Download error:", err);
-  }
-};
-
 
   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -745,15 +680,19 @@ if (topPercent !== "") {
 
   {/* LEFT */}
   <div className="title">
-    {isAdmin() && <button
-      className={`bulk-download-btn ${
-        selectedIds.length === 0 ? "disabled" : "active"
-      }`}
-      onClick={() => handleDownloadAll(selectedIds)}
-      disabled={selectedIds.length === 0}
-    >
-      {isDownloading ? "Downloading..." :  `Download Selected (${selectedIds.length})`}
-    </button>}
+    {isAdmin() && (
+      <BulkDownloadMenu
+        selectedIds={selectedIds}
+        candidates={resumes.map((r): BulkCandidate => ({
+          id: r.id,
+          name: r.name,
+          resumeAvailable: Boolean(r.file),
+          reportAvailable: Boolean(r.reportLink),
+        }))}
+        pageType="screening"
+        jobTitle={jdName}
+      />
+    )}
 
     {isAdmin() && <button
       className={`bulk-reject-btn ${

@@ -1368,7 +1368,10 @@ def download_screening_report(resume_id: str, user=Depends(verify_token)):
 
 
 @app.post("/download-resumes")
-async def download_resumes_post(resume_ids: List[str], user=Depends(require_admin)):
+async def download_resumes_post(resume_ids: List[str], type: str | None = None, user=Depends(require_admin)):
+    if type is not None:
+        return await download_screening_bulk(resume_ids, type, user)
+
     if not resume_ids:
         raise HTTPException(status_code=400, detail="No resume IDs provided")
 
@@ -1434,7 +1437,10 @@ async def export_jd_dashboard(jd_id: str, user=Depends(require_admin)):
 
 
 @app.post("/download-evaluation-reports")
-async def download_evaluation_reports(resume_ids: List[str], user=Depends(require_admin)):
+async def download_evaluation_reports(resume_ids: List[str], type: str | None = None, user=Depends(require_admin)):
+    if type is not None:
+        return await download_evaluation_bulk(resume_ids, type, user)
+
     if not resume_ids:
         raise HTTPException(status_code=400, detail="No resume IDs provided")
 
@@ -1542,6 +1548,280 @@ async def download_evaluation_reports(resume_ids: List[str], user=Depends(requir
         headers={"Content-Disposition": f'attachment; filename="evaluation_reports_{len(valid_reports)}.zip"'}
     )
 
+
+
+
+# ---- Bulk download (Task 10): new endpoints, old ones untouched ----
+
+def _get_candidate_name_from_resume(resume_id: str) -> str:
+    """Read candidate name from Cosmos for Task-2-style filenames."""
+    resume = get_resume_cosmos(resume_id)
+    if not resume:
+        return "Candidate"
+    metadata = resume.get("metadata", {})
+    extracted = metadata.get("extracted_data") or {}
+    name = (
+        extracted.get("candidate_name")
+        or extracted.get("contact", {}).get("name")
+            or (extracted.get("contact") or {}).get("name")
+        or metadata.get("name")
+        or "Candidate"
+    )
+    return name
+
+
+def _make_unique_name(name: str, seen: dict) -> str:
+    """Append _(N) suffix to avoid duplicate filenames in the same zip."""
+    if name not in seen:
+        seen[name] = 0
+        return name
+    seen[name] += 1
+    base, _, ext = name.rpartition(".")
+    return f"{base}_({seen[name]}).{ext}" if ext else f"{name}_({seen[name]})"
+
+
+@app.post("/download-screening-bulk")
+async def download_screening_bulk(
+    resume_ids: List[str],
+    type: str = "resumes",
+    user=Depends(require_admin),
+):
+    """
+    Bulk download for the Screening page.
+    type = 'resumes'  -> resumes only
+    type = 'reports'  -> screening reports only
+    type = 'both'     -> zip with Resumes/ and Screening_Reports/ folders
+    """
+    if not resume_ids:
+        raise HTTPException(status_code=400, detail="No resume IDs provided")
+    if type not in ("resumes", "reports", "both"):
+        raise HTTPException(status_code=400, detail="type must be resumes, reports, or both")
+
+    want_resumes = type in ("resumes", "both")
+    want_reports = type in ("reports", "both")
+
+    collected_resumes = []
+    collected_reports = []
+    skipped = 0
+    total = len(resume_ids)
+    requested_files = total * (2 if type == "both" else 1)
+
+    for resume_id in resume_ids:
+        candidate_name = _get_candidate_name_from_resume(resume_id)
+        safe_name = _sanitize_filename_part(candidate_name, "Candidate")
+
+        if want_resumes:
+            try:
+                filename = blob_service.get_resume_filename(resume_id)
+                if filename:
+                    file_bytes = blob_service.get_file_from_resume(filename)
+                    ext = os.path.splitext(filename)[1].lower() or ".pdf"
+                    collected_resumes.append({
+                        "display": f"{safe_name}_Resume{ext}",
+                        "bytes": file_bytes,
+                    })
+                else:
+                    skipped += 1
+            except Exception as e:
+                print(f"[screening-bulk] resume error {resume_id}: {e}")
+                skipped += 1
+
+        if want_reports:
+            try:
+                report_filename = f"{resume_id}_screening_report.pdf"
+                file_bytes = None
+                try:
+                    file_bytes = blob_service.get_file_from_screening_reports(report_filename)
+                except Exception:
+                    all_files = blob_service.list_screening_reports_files()
+                    matching = [f for f in all_files if resume_id in f and f.endswith(".pdf")]
+                    if matching:
+                        file_bytes = blob_service.get_file_from_screening_reports(matching[0])
+                if file_bytes:
+                    collected_reports.append({
+                        "display": f"{safe_name}_Screening_Report.pdf",
+                        "bytes": file_bytes,
+                    })
+                else:
+                    skipped += 1
+            except Exception as e:
+                print(f"[screening-bulk] report error {resume_id}: {e}")
+                skipped += 1
+
+    all_files_count = len(collected_resumes) + len(collected_reports)
+    if all_files_count == 0:
+        raise HTTPException(status_code=404, detail="No files found for the selected candidates")
+
+    # Single-file shortcut (only when downloading one type and exactly one result)
+    if type != "both" and all_files_count == 1:
+        item = (collected_resumes or collected_reports)[0]
+        media_type = "application/pdf" if item["display"].endswith(".pdf") else "application/octet-stream"
+        mt, _ = mimetypes.guess_type(item["display"])
+        return Response(
+            content=item["bytes"],
+            media_type=mt or media_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{item["display"]}"',
+                "X-Total-Requested": str(requested_files),
+                "X-Skipped-Count": str(skipped),
+                "Access-Control-Expose-Headers": "X-Total-Requested, X-Skipped-Count",
+            },
+        )
+
+    # Build zip with folder structure for 'both', flat otherwise
+    zip_buffer = io.BytesIO()
+    seen: dict = {}
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in collected_resumes:
+            arc_name = ("Resumes/" if type == "both" else "") + _make_unique_name(item["display"], seen)
+            zf.writestr(arc_name, item["bytes"])
+        for item in collected_reports:
+            arc_name = ("Screening_Reports/" if type == "both" else "") + _make_unique_name(item["display"], seen)
+            zf.writestr(arc_name, item["bytes"])
+
+    zip_buffer.seek(0)
+    return Response(
+        content=zip_buffer.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="Screening_{type}_{total}_candidates.zip"',
+            "X-Total-Requested": str(requested_files),
+            "X-Skipped-Count": str(skipped),
+            "Access-Control-Expose-Headers": "X-Total-Requested, X-Skipped-Count",
+        },
+    )
+
+
+@app.post("/download-evaluation-bulk")
+async def download_evaluation_bulk(
+    resume_ids: List[str],
+    type: str = "resumes",
+    user=Depends(require_admin),
+):
+    """
+    Bulk download for the Evaluation page.
+    type = 'resumes'  -> resumes only
+    type = 'reports'  -> interview reports only
+    type = 'both'     -> zip with Resumes/ and Interview_Reports/ folders
+    """
+    if not resume_ids:
+        raise HTTPException(status_code=400, detail="No resume IDs provided")
+    if type not in ("resumes", "reports", "both"):
+        raise HTTPException(status_code=400, detail="type must be resumes, reports, or both")
+
+    want_resumes = type in ("resumes", "both")
+    want_reports = type in ("reports", "both")
+
+    collected_resumes = []
+    collected_reports = []
+    skipped = 0
+    total = len(resume_ids)
+    requested_files = total * (2 if type == "both" else 1)
+
+    for resume_id in resume_ids:
+        candidate_name = _get_candidate_name_from_resume(resume_id)
+        safe_name = _sanitize_filename_part(candidate_name, "Candidate")
+
+        if want_resumes:
+            try:
+                filename = blob_service.get_resume_filename(resume_id)
+                if filename:
+                    file_bytes = blob_service.get_file_from_resume(filename)
+                    ext = os.path.splitext(filename)[1].lower() or ".pdf"
+                    collected_resumes.append({
+                        "display": f"{safe_name}_Resume{ext}",
+                        "bytes": file_bytes,
+                    })
+                else:
+                    skipped += 1
+            except Exception as e:
+                print(f"[evaluation-bulk] resume error {resume_id}: {e}")
+                skipped += 1
+
+        if want_reports:
+            try:
+                evaluation = get_evaluation(resume_id)
+                file_bytes = None
+
+                if evaluation:
+                    pdf_blob_name = evaluation.get("pdf_blob_name")
+                    if pdf_blob_name:
+                        try:
+                            file_bytes = blob_service.get_file_from_interview_container(pdf_blob_name)
+                        except Exception:
+                            pass
+                    if not file_bytes:
+                        pdf_blob_url = evaluation.get("pdf_blob_url")
+                        if pdf_blob_url and "/interview-files/" in pdf_blob_url:
+                            blob_path = pdf_blob_url.split("/interview-files/")[1].split("?")[0]
+                            try:
+                                file_bytes = blob_service.get_file_from_interview_container(blob_path)
+                            except Exception:
+                                pass
+                    if not file_bytes:
+                        all_files = blob_service.list_interview_files()
+                        matching = [
+                            f for f in all_files
+                            if resume_id in f and f.endswith(".pdf") and "evaluation" in f.lower()
+                        ]
+                        if matching:
+                            matching.sort(reverse=True)
+                            try:
+                                file_bytes = blob_service.get_file_from_interview_container(matching[0])
+                            except Exception:
+                                pass
+
+                if file_bytes:
+                    collected_reports.append({
+                        "display": f"{safe_name}_Interview_Report.pdf",
+                        "bytes": file_bytes,
+                    })
+                else:
+                    skipped += 1
+            except Exception as e:
+                print(f"[evaluation-bulk] report error {resume_id}: {e}")
+                skipped += 1
+
+    all_files_count = len(collected_resumes) + len(collected_reports)
+    if all_files_count == 0:
+        raise HTTPException(status_code=404, detail="No files found for the selected candidates")
+
+    # Single-file shortcut
+    if type != "both" and all_files_count == 1:
+        item = (collected_resumes or collected_reports)[0]
+        mt, _ = mimetypes.guess_type(item["display"])
+        return Response(
+            content=item["bytes"],
+            media_type=mt or "application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{item["display"]}"',
+                "X-Total-Requested": str(requested_files),
+                "X-Skipped-Count": str(skipped),
+                "Access-Control-Expose-Headers": "X-Total-Requested, X-Skipped-Count",
+            },
+        )
+
+    zip_buffer = io.BytesIO()
+    seen: dict = {}
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in collected_resumes:
+            arc_name = ("Resumes/" if type == "both" else "") + _make_unique_name(item["display"], seen)
+            zf.writestr(arc_name, item["bytes"])
+        for item in collected_reports:
+            arc_name = ("Interview_Reports/" if type == "both" else "") + _make_unique_name(item["display"], seen)
+            zf.writestr(arc_name, item["bytes"])
+
+    zip_buffer.seek(0)
+    return Response(
+        content=zip_buffer.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="Evaluation_{type}_{total}_candidates.zip"',
+            "X-Total-Requested": str(requested_files),
+            "X-Skipped-Count": str(skipped),
+            "Access-Control-Expose-Headers": "X-Total-Requested, X-Skipped-Count",
+        },
+    )
 
 @app.get("/interview-report/{resume_id}/download")
 @app.get("/evaluation/{resume_id}/download")
