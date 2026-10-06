@@ -12,6 +12,11 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
+import EventDates from "../EventDates/EventDates";
+import CandidateCell from "../CandidateCell/CandidateCell";
+import { getApiBaseUrl } from "../../utils/download";
+
+const API_BASE_URL = getApiBaseUrl();
 
 /* ================= TYPES ================= */
 
@@ -23,6 +28,9 @@ interface Candidate {
   location: string;
   evaluation_score: number;
   hiring_recommendation:string;
+  resume_uploaded_at?: string | null;
+  interview_scheduled_at?: string | null;
+  interview_taken_at?: string | null;
 }
 
 interface StatusGroup {
@@ -72,7 +80,7 @@ const handleSessionExpired = () => {
       setLoading(true);
 
       const res = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jd/${jdId}/candidates-status`,
+        `${API_BASE_URL}/jd/${jdId}/candidates-status`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -255,10 +263,10 @@ const handleDownload = async () => {
         {!loading && data && (
           <>
             {/* METRIC CARDS */}
-            <div className="metrics-grid">
+            <div className="metrics-grid" role="tablist" aria-label="Candidate status">
 
               {/* TOTAL */}
-              <div className="metric-card blue">
+              <div role="presentation" className="metric-card blue total-resumes-card">
                 <div className="metric-header">
                   <FaUsers className="metric-icon" />
                   <h3>Total Resumes</h3>
@@ -267,8 +275,7 @@ const handleDownload = async () => {
               </div>
 
               {/* SCREENING */}
-              <div
-                 className={`metric-card green ${activeTab === "screening" ? "active" : ""}`}
+              <button type="button" role="tab" aria-selected={activeTab === "screening"} className={`metric-card green ${activeTab === "screening" ? "active" : ""}`}
                 onClick={() => {setActiveTab("screening");
                    setCurrentPage(1);
                 }}
@@ -280,11 +287,10 @@ const handleDownload = async () => {
                 <div className="metric-value">
                   {getCount("screening")}
                 </div>
-              </div>
+              </button>
 
               {/* SCHEDULED */}
-              <div
-                 className={`metric-card yellow ${activeTab === "scheduled" ? "active" : ""}`}
+              <button type="button" role="tab" aria-selected={activeTab === "scheduled"} className={`metric-card yellow ${activeTab === "scheduled" ? "active" : ""}`}
                 onClick={() => {setActiveTab("scheduled");
                    setCurrentPage(1);
                 }}
@@ -296,11 +302,10 @@ const handleDownload = async () => {
                 <div className="metric-value">
                   {getCount("scheduled")}
                 </div>
-              </div>
+              </button>
 
               {/* COMPLETED */}
-              <div
-                className={`metric-card purple ${activeTab === "completed" ? "active" : ""}`}
+              <button type="button" role="tab" aria-selected={activeTab === "completed"} className={`metric-card purple ${activeTab === "completed" ? "active" : ""}`}
                 onClick={() => {
   setActiveTab("completed");
   setCurrentPage(1);
@@ -313,48 +318,57 @@ const handleDownload = async () => {
                 <div className="metric-value">
                   {getCount("completed")}
                 </div>
-              </div>
+              </button>
             </div>
 
             {/* TABLE */}
             {activeTab && (
-              <div className="table-section">
+              <div className="table-section" role="tabpanel">
                 <h2>{getTitle()} Candidates</h2>
 
-                {data[activeTab].candidates.length === 0 ? (
-                  <p>No candidates found</p>
+                {data[activeTab].candidates.length === 0 && activeTab !== "completed" ? (
+                  <p>{activeTab === "screening" ? "No screened candidates yet." : activeTab === "scheduled" ? "No interviews are scheduled yet." : "No completed interviews yet."}</p>
                 ) : (
-                  <table>
+                  <table className={activeTab === "completed" ? "status-table status-table--completed" : "status-table"}>
                     <thead>
                       <tr>
-                        {/* <th>ID</th> */}
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Location</th>
-                        {activeTab === "completed" && (
-      <>
-       <th>Evaluation Score</th>
-                        <th>Hiring Recommendation</th>
-      </>
-    )}
+                        {activeTab === "completed" ? (
+                          <>
+                            <th>Candidate</th>
+                            <th>Dates</th>
+                            <th>Evaluation Score</th>
+                            <th>Hiring Recommendation</th>
+                          </>
+                        ) : (
+                          <>
+                            <th>Name</th><th>Email</th><th>Phone</th><th>Location</th>
+                            {activeTab === "screening" && <th>Uploaded On</th>}
+                            {activeTab === "scheduled" && <th>Dates</th>}
+                          </>
+                        )}
                         
                       </tr>
                     </thead>
                     <tbody>
+                      {activeTab === "completed" && currentCandidates.length === 0 && (
+                        <tr><td colSpan={4}>No completed interviews yet.</td></tr>
+                      )}
                       {currentCandidates.map((c) => (
                         <tr key={c.id}>
-                          {/* <td>{c.id}</td> */}
-                          <td>{c.name}</td>
-                          <td>{c.email}</td>
-                          <td>{c.phone}</td>
-                          <td>{c.location}</td>
-                           {activeTab === "completed" && (
-        <>
-          <td>{c.evaluation_score}</td>
-          <td>{c.hiring_recommendation}</td>
-        </>
-      )}
+                          {activeTab === "completed" ? (
+                            <>
+                              <td><CandidateCell name={c.name || ""} email={c.email || ""} mobile={c.phone || ""} location={c.location || ""} /></td>
+                              <td><EventDates variant="status" events={[{ label: "Resume uploaded", value: c.resume_uploaded_at }, { label: "Interview scheduled", value: c.interview_scheduled_at }, { label: "Interviewed", value: c.interview_taken_at, showTime: true }]} /></td>
+                              <td>{c.evaluation_score}</td>
+                              <td>{c.hiring_recommendation}</td>
+                            </>
+                          ) : (
+                            <>
+                              <td>{c.name}</td><td>{c.email}</td><td>{c.phone}</td><td>{c.location}</td>
+                              {activeTab === "screening" && <td><EventDates variant="cell" events={[{ value: c.resume_uploaded_at }]} /></td>}
+                              {activeTab === "scheduled" && <td><EventDates variant="list" events={[{ label: "Resume uploaded", value: c.resume_uploaded_at }, { label: "Interview scheduled", value: c.interview_scheduled_at }]} /></td>}
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>

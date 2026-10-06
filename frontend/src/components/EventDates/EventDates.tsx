@@ -9,7 +9,7 @@ interface EventDate {
 
 interface EventDatesProps {
   events: EventDate[];
-  variant: "card" | "cell" | "list";
+  variant: "card" | "cell" | "list" | "status";
 }
 
 // Formats event dates consistently, with optional labels and subdued times.
@@ -27,7 +27,7 @@ const EventDates = ({ events, variant }: EventDatesProps) => (
           {label && <span className="event-date-label">{label}</span>}
           <span className="event-date-value">
             <time dateTime={value || undefined}>{date}</time>
-            {time && (variant === "cell" || (variant === "list" && showTime)) && (
+            {time && (variant === "cell" || ((variant === "list" || variant === "status") && showTime)) && (
               <time className="event-date-time">{time}</time>
             )}
           </span>

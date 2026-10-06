@@ -101,3 +101,26 @@
     width: var(--event-date-list-label-width);
   }
 }
+
+.event-dates--status {
+  --event-date-list-label-width: 112px;
+  gap: 4px;
+
+  .event-date {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .event-date-label {
+    flex: 0 0 var(--event-date-list-label-width);
+    width: var(--event-date-list-label-width);
+  }
+
+  .event-date-value {
+    flex: 0 0 auto;
+    min-width: max-content;
+    white-space: nowrap;
+  }
+}

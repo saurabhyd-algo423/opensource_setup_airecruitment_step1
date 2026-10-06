@@ -238,7 +238,10 @@ def get_candidate_details_from_resume(resume: Dict[str, Any]) -> Dict[str, Any]:
             "name": name,
             "email": email,
             "phone": phone,
-            "location": location
+            "location": location,
+            "resume_uploaded_at": resume.get("resume_uploaded_at"),
+            "interview_scheduled_at": resume.get("interview_scheduled_at"),
+            "interview_taken_at": resume.get("interview_taken_at"),
         }
     except Exception as e:
         return {
@@ -246,7 +249,10 @@ def get_candidate_details_from_resume(resume: Dict[str, Any]) -> Dict[str, Any]:
             "name": resume.get("id", "Unknown"),
             "email": None,
             "phone": None,
-            "location": None
+            "location": None,
+            "resume_uploaded_at": resume.get("resume_uploaded_at"),
+            "interview_scheduled_at": resume.get("interview_scheduled_at"),
+            "interview_taken_at": resume.get("interview_taken_at"),
         }
 
 
