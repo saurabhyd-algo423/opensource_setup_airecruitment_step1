@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "../Style/jd.scss";
-import { FaTrash, FaSearch } from "react-icons/fa";
+import { FaSearch } from "react-icons/fa";
+import KebabMenu from "../KebabMenu/KebabMenu";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
 import { downloadResumeFile } from "../../utils/download";
@@ -309,9 +310,7 @@ resume/${resumeId}`, {
   return await response.json();
 };
 
-   const handleDelete = async (id: string, e: React.MouseEvent) => {
-  e.stopPropagation();
-
+   const handleDelete = async (id: string) => {
     if (!isAdmin()) {
       toast.error("Only admins can delete resumes.");
       return;
@@ -729,16 +728,30 @@ const overallProgress =
               }}
             >
               <div className="pdf-card">
-                {/* Trash icon in white circle — appears on card hover, admin only */}
-                {isAdmin() && (
-                  <button
-                    className={`card-trash-btn ${deletingId === resume.id ? "deleting" : ""}`}
-                    aria-label={`Delete resume for ${resume.name}`}
-                    onClick={(e) => handleDelete(resume.id, e)}
-                  >
-                    <FaTrash />
-                  </button>
-                )}
+                <KebabMenu
+                  ariaLabel={`Options for ${resume.name}`}
+                  items={[
+                    {
+                      label: "View",
+                      onClick: () => {
+                        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(resume.file)}&embedded=true`;
+                        setSelectedPdf(viewerUrl);
+                        setSelectedPdfTitle(`Resume: ${resume.name}`);
+                        setPdfDownloadAction(() => () => downloadResumeFile(resume.id, resume.name, resume.file));
+                      },
+                    },
+                    {
+                      label: "Download",
+                      onClick: () => downloadResumeFile(resume.id, resume.name, resume.file),
+                    },
+                    {
+                      label: "Delete",
+                      onClick: () => handleDelete(resume.id),
+                      className: "kebab-item--danger",
+                      hidden: !isAdmin(),
+                    },
+                  ]}
+                />
                 <FileIcon
                   filename={resume.originalFile || resume.name}
                   displayName={resume.name}
