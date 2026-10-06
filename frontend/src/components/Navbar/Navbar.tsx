@@ -3,7 +3,8 @@ import logo from "../../assets/algologo.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
-import { isAdmin } from "../../utils/pii";
+import { isAdmin, getUsername, getUserRole } from "../../utils/pii";
+import UserMenu from "../UserMenu/UserMenu";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
 const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API ;
@@ -18,6 +19,25 @@ interface Notification {
   read: boolean;
   created_at: string;
 }
+
+// ─── Nav tab definitions ───────────────────────────────────────────────────────
+// Add a new tab here with one object. "adminOnly: true" hides the tab from non-admins.
+// A "Cost Dashboard" tab (or any future tab) is a single-line addition to this array.
+interface NavTab {
+  label: string;
+  path: string;
+  /** Extra paths that also make this tab "active" */
+  activePaths?: string[];
+  adminOnly?: boolean;
+}
+
+const NAV_TABS: NavTab[] = [
+  { label: "JOB DESCRIPTIONS", path: "/jds", activePaths: ["/selected-resumes"] },
+  { label: "RESUMES",           path: "/resumes" },
+  { label: "SCHEDULED INTERVIEWS", path: "/scheduled-interviews" },
+  { label: "EVALUATION",        path: "/evaluation" },
+  { label: "USER MANAGEMENT",   path: "/users", adminOnly: true },
+];
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -80,7 +100,7 @@ const Navbar = () => {
     return () => clearInterval(iv);
   }, []);
 
-  // Close dropdown when clicking outside
+  // Close bell dropdown when clicking outside
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
@@ -146,9 +166,19 @@ const Navbar = () => {
       localStorage.removeItem("token");
       localStorage.removeItem("user_role");
       localStorage.removeItem("role");
+      localStorage.removeItem("username");
       setLoading(false);
       navigate("/");
     }
+  };
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
+  const isTabActive = (tab: NavTab) => {
+    if (location.pathname === tab.path) return true;
+    if (tab.activePaths) {
+      return tab.activePaths.some((p) => location.pathname.startsWith(p));
+    }
+    return false;
   };
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -160,119 +190,89 @@ const Navbar = () => {
           <img src={logo} alt="Logo" />
         </div>
 
-      {/* Nav links */}
-      <div className="nav-links">
-        <button
-          className={
-            location.pathname === "/jds" ||
-            location.pathname === "/selected-resumes"
-              ? "active"
-              : ""
-          }
-          onClick={() => navigate("/jds")}
-        >
-          JOB DESCRIPTIONS
-        </button>
-
-        <button
-          className={location.pathname === "/resumes" ? "active" : ""}
-          onClick={() => navigate("/resumes")}
-        >
-          RESUMES
-        </button>
-
-        <button
-          className={
-            location.pathname === "/scheduled-interviews" ? "active" : ""
-          }
-          onClick={() => navigate("/scheduled-interviews")}
-        >
-          SCHEDULED INTERVIEWS
-        </button>
-
-        <button
-          className={location.pathname === "/evaluation" ? "active" : ""}
-          onClick={() => navigate("/evaluation")}
-        >
-          EVALUATION
-        </button>
-
-        {isAdmin() && (
-          <button
-            className={location.pathname === "/users" ? "active" : ""}
-            onClick={() => navigate("/users")}
-          >
-            USER MANAGEMENT
-          </button>
-        )}
-      </div>
-
-      {/* Right actions */}
-      <div className="right-actions">
-
-        {/* ── Bell Notification ── */}
-        <div className="bell-wrapper" ref={bellRef}>
-          <button
-            className={`bell-btn ${hasUnread ? "shake" : ""}`}
-            onClick={toggleBell}
-            title="Notifications"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            {unreadCount > 0 && (
-              <span className="bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
-            )}
-          </button>
-
-          {bellOpen && (
-            <div className="notification-dropdown">
-              <div className="notif-header">
-                <span>Notifications</span>
-                <span className="notif-count">{notifications.length} total</span>
-              </div>
-
-              {notifications.length === 0 ? (
-                <div className="notif-empty">No notifications yet</div>
-              ) : (
-                <ul className="notif-list">
-                  {notifications.map((n) => (
-                    <li key={n.id} className={`notif-item ${n.read ? "read" : "unread"}`}>
-                      <div className="notif-dot" />
-                      <div className="notif-body">
-                        <p className="notif-title">
-                          <strong>{n.candidate}</strong> completed the interview
-                        </p>
-                        <p className="notif-sub">
-                          {n.role} &nbsp;·&nbsp; Score: {n.score}/100 &nbsp;·&nbsp;
-                          <span className="notif-rating">{n.rating}</span>
-                        </p>
-                        <div className="notif-footer">
-                          <span className="notif-time">{formatTime(n.created_at)}</span>
-                          
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+        {/* Nav links — driven by NAV_TABS array */}
+        <div className="nav-links">
+          {NAV_TABS.filter((tab) => !tab.adminOnly || isAdmin()).map((tab) => (
+            <button
+              key={tab.path}
+              className={isTabActive(tab) ? "active" : ""}
+              onClick={() => navigate(tab.path)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        <button className="status-btn" onClick={goToStatusDashboard}>
-          Status Dashboard
-        </button>
+        {/* Right actions */}
+        <div className="right-actions">
 
-        <button className="logout-btn" onClick={handleLogout}>
-          {loading ? "Logging Out..." : "LOGOUT"}
-        </button>
+          {/* Bell Notification */}
+          <div className="bell-wrapper" ref={bellRef}>
+            <button
+              className={`bell-btn ${hasUnread ? "shake" : ""}`}
+              onClick={toggleBell}
+              title="Notifications"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+              )}
+            </button>
+
+            {bellOpen && (
+              <div className="notification-dropdown">
+                <div className="notif-header">
+                  <span>Notifications</span>
+                  <span className="notif-count">{notifications.length} total</span>
+                </div>
+
+                {notifications.length === 0 ? (
+                  <div className="notif-empty">No notifications yet</div>
+                ) : (
+                  <ul className="notif-list">
+                    {notifications.map((n) => (
+                      <li key={n.id} className={`notif-item ${n.read ? "read" : "unread"}`}>
+                        <div className="notif-dot" />
+                        <div className="notif-body">
+                          <p className="notif-title">
+                            <strong>{n.candidate}</strong> completed the interview
+                          </p>
+                          <p className="notif-sub">
+                            {n.role} &nbsp;·&nbsp; Score: {n.score}/100 &nbsp;·&nbsp;
+                            <span className="notif-rating">{n.rating}</span>
+                          </p>
+                          <div className="notif-footer">
+                            <span className="notif-time">{formatTime(n.created_at)}</span>
+                            
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button className="status-btn" onClick={goToStatusDashboard}>
+            Status Dashboard
+          </button>
+
+          {/* User menu — replaces standalone LOGOUT button */}
+          <UserMenu
+            username={getUsername()}
+            role={getUserRole()}
+            onLogout={handleLogout}
+            logoutLoading={loading}
+          />
+        </div>
       </div>
-    </div>
-    <div className="navbar-spacer" aria-hidden="true" />
-  </>
+      <div className="navbar-spacer" aria-hidden="true" />
+    </>
   );
 };
 

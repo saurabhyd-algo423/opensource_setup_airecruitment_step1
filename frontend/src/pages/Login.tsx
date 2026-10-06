@@ -53,6 +53,11 @@ const Login = () => {
       } else {
         localStorage.removeItem("user_role");
       }
+      if (typeof data.username === "string") {
+        localStorage.setItem("username", data.username);
+      } else {
+        localStorage.removeItem("username");
+      }
 
       toast.success("Login successful");
 

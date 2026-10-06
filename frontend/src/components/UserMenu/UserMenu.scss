@@ -1,0 +1,187 @@
+// Styles for the navbar UserMenu trigger and dropdown
+$primary: #2563eb;
+$primary-dark: #1e40af;
+
+/* ── Wrapper ─────────────────────────────────────────────────────────────── */
+.user-menu-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Trigger button ───────────────────────────────────────────────────────── */
+.user-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 5px 10px 5px 5px;
+  cursor: pointer;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.18s ease, border-color 0.18s ease;
+  white-space: nowrap;
+  outline: none;
+
+  &:hover,
+  &:focus-visible {
+    background: #e8edf5;
+    border-color: #cbd5e1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &.user-menu-trigger--open {
+    background: #e8edf5;
+    border-color: $primary;
+  }
+}
+
+/* ── Initials badge ───────────────────────────────────────────────────────── */
+.um-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: $primary;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+/* ── First name (hidden ≤1250 px) ─────────────────────────────────────────── */
+.um-firstname {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+}
+
+/* ── Role pill ────────────────────────────────────────────────────────────── */
+.um-role-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #475569;
+  letter-spacing: 0.02em;
+
+  &.um-role-pill--admin {
+    background: #dbeafe;
+    color: $primary;
+  }
+}
+
+/* ── Chevron ──────────────────────────────────────────────────────────────── */
+.um-chevron {
+  color: #94a3b8;
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+
+  &.um-chevron--up {
+    transform: rotate(180deg);
+  }
+}
+
+/* ── Dropdown ─────────────────────────────────────────────────────────────── */
+.um-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  z-index: 9999;
+  overflow: hidden;
+  animation: um-drop-in 0.15s ease;
+
+  @keyframes um-drop-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Identity section */
+.um-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 12px;
+}
+
+.um-identity-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  word-break: break-all;
+}
+
+/* Divider */
+.um-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 0;
+}
+
+/* Menu items */
+.um-item {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-radius: 0;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.um-item--logout {
+  color: #dc2626;
+
+  &:hover:not(:disabled) {
+    background: #fef2f2;
+  }
+}
+
+/* ── Narrow screen: hide first name ≤1250 px ─────────────────────────────── */
+@media (max-width: 1250px) {
+  .um-firstname {
+    display: none;
+  }
+
+  .user-menu-trigger {
+    padding: 4px 8px 4px 4px;
+    gap: 5px;
+  }
+}

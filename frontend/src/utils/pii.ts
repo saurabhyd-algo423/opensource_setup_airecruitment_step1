@@ -21,3 +21,12 @@ export const getUserRole = (): string | null => {
 };
 
 export const isAdmin = (): boolean => getUserRole()?.toLowerCase() === "admin";
+
+/** Returns the logged-in username. Reads localStorage first, falls back to JWT sub. */
+export const getUsername = (): string | null => {
+  const stored = localStorage.getItem("username");
+  if (stored) return stored;
+  const payload = getTokenPayload();
+  const sub = payload?.sub;
+  return typeof sub === "string" ? sub : null;
+};

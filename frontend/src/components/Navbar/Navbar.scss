@@ -125,23 +125,6 @@ $error-color: #dc2626;
   }
 }
 
-/* Logout Button */
-.logout-btn {
-  background: $primary;
-  color: white;
-  padding: 7px 16px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 500;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: $primary-dark;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
-  }
-}
 
 /* ── Bell Notification ─────────────────────────────────────────────────────── */
 .bell-wrapper {
@@ -334,8 +317,7 @@ $error-color: #dc2626;
     .right-actions {
       gap: 8px;
 
-      .status-btn,
-      .logout-btn {
+      .status-btn {
         padding: 6px 10px;
         font-size: 12.5px;
         white-space: nowrap;
