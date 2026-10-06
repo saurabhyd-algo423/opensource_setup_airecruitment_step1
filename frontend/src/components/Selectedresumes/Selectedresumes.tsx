@@ -18,6 +18,8 @@ import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 
 /* TYPES */
 
@@ -70,8 +72,8 @@ const [activeResume, setActiveResume] = useState<Resume | null>(null);
 const [topN, setTopN] = useState<number | "">("");
 const [topPercent, setTopPercent] = useState<number | "">("");
 const [minScore, setMinScore] = useState<number | "">("");
-  const [isDownloading, setIsDownloading] = useState(false);
-
+const [isDownloading, setIsDownloading] = useState(false);
+const [pdfLoading, setPdfLoading] = useState(false);
 const filterRef = useRef<HTMLDivElement>(null);
 
 
@@ -115,8 +117,7 @@ const handleAvatarSubmit = async (avatar: Avatar) => {
 
   try {
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-set-avatar/${activeResume.id}`,
+      `${API_BASE_URL}/set-avatar/${activeResume.id}`,
       {
         method: "POST",
         headers: {
@@ -181,8 +182,7 @@ const handleInterviewSubmit = async ({ link }: { link: string }) => {
     setIsSubmitting(true); // START LOADING
 
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-schedule-interview/${selectedResume.id}`,
+      `${API_BASE_URL}/schedule-interview/${selectedResume.id}`,
       {
         method: "POST",
         headers: {
@@ -256,7 +256,7 @@ const handleRejectAll = async () => {
 
   try {
     const response = await fetch(
-      "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/reject-candidates", // ✅ correct API
+      `${API_BASE_URL}/reject-candidates`,
       {
         method: "POST",
         headers: {
@@ -316,11 +316,11 @@ const handleRejectAll = async () => {
   /* FETCH MATCHED RESUMES */
 
 const handleDownloadAll = async (resumeIds: string[]) => {
-  try {
+try {
     setIsDownloading(true);
     const token = localStorage.getItem("token");
 
-    const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/download-resumes", {
+    const res = await fetch(`${API_BASE_URL}/download-resumes`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -436,7 +436,7 @@ const handleScheduleInterview = async (
 
   try {
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/schedule-interview/${resumeId}`,
+      `${API_BASE_URL}/schedule-interview/${resumeId}`,
       {
         method: "POST",
         headers: {
@@ -496,8 +496,7 @@ const handleCopy = (id: string) => {
       setLoading(true);
 
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-select-resumes/${jdId}`,
+        `${API_BASE_URL}/select-resumes/${jdId}`,
         {
           method: "POST",
           headers: {
@@ -932,9 +931,9 @@ if (topPercent !== "") {
 </button>
 
                   </td>}
-                  <td>
+<td>
                     <button
-                      className="filter-btn"
+                      className="view-btn"
                       onClick={() => {
     const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
       resume.reportLink
@@ -1011,11 +1010,19 @@ if (topPercent !== "") {
       <PdfModal
         pdfUrl={selectedPdf}
         onClose={() => setSelectedPdf(null)}
+        isLoading={pdfLoading}
+        onError={() => {
+          setPdfLoading(false);
+        }}
       />
 
 <PdfModal
         pdfUrl={selectedPdf}
         onClose={() => setSelectedPdf(null)}
+        isLoading={pdfLoading}
+        onError={() => {
+          setPdfLoading(false);
+        }}
       /> 
 <InterviewModal
   isOpen={showModal}

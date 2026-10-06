@@ -9,6 +9,8 @@ import InterviewEmailModal from "../InterviewEmailModal/InterviewEmailModal";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 interface Candidate {
   id: string;
   name: string;
@@ -56,7 +58,7 @@ const ScheduledInterviews: React.FC = () => {
     try {
       setIsSubmitting(true);
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/schedule-interview/${selectedCandidate.id}`,
+        `${API_BASE_URL}/schedule-interview/${selectedCandidate.id}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -86,7 +88,7 @@ const ScheduledInterviews: React.FC = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/scheduled`,
+          `${API_BASE_URL}/resumes/scheduled`,
           { method: "GET", headers: { Authorization: `Bearer ${token}` } }
         );
         const data = await response.json();
@@ -131,7 +133,7 @@ const ScheduledInterviews: React.FC = () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/cancel-interview/${id}`,
+        `${API_BASE_URL}/cancel-interview/${id}`,
         { method: "POST", headers: { Authorization: `Bearer ${token}` } }
       );
       const data = await response.json();

@@ -102,7 +102,6 @@ const Evaluation: React.FC = () => {
   const [search, setSearch] = useState("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(false);
-
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
   const [selectedCandidate, setSelectedCandidate] =
     useState<Candidate | null>(null);
@@ -268,7 +267,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
       fileName += ".zip";
     }
 
-    // 📄 download
+    // 📄 download with progress display
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
 
@@ -284,7 +283,7 @@ const handleDownloadAll = async (resumeIds: string[]) => {
     toast.success("Report downloaded Successfully...")
   } catch (err) {
     setIsDownloading(false);
-    toast.success("Error while Report downloading...")
+    toast.error("Error while Report downloading...")
     console.error("Download error:", err);
   }
 };
@@ -354,17 +353,18 @@ const handleDownloadAll = async (resumeIds: string[]) => {
     <div className="schedule-page">
       <Navbar />
 
-      <div className="schedule-header">
+<div className="schedule-header">
         <div className="left-actions">
           <div className="title">
-            {isAdmin() && <button
-              className={`download-btn ${selectedIds.length === 0 ? "disabled" : ""
-                }`}
-              disabled={selectedIds.length === 0}
-              onClick={() => handleDownloadAll(selectedIds)}
-            >
-             {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length})`} 
-            </button>}
+            {isAdmin() && (
+              <button
+                className={`download-btn ${selectedIds.length === 0 ? "disabled" : ""}`}
+                disabled={selectedIds.length === 0}
+                onClick={() => handleDownloadAll(selectedIds)}
+              >
+                {isDownloading ? "Downloading..." : `Download Selected (${selectedIds.length}`}
+              </button>
+            )}
             Evaluation
           </div>
         </div>
@@ -525,9 +525,9 @@ const handleDownloadAll = async (resumeIds: string[]) => {
                     </a>
                   </td> */}
 
-                  <td>
+<td>
                     <button
-                      className="done-btn"
+                      className="view-btn"
                       onClick={() => {
     const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
       c.reportUrl

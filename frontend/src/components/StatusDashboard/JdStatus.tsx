@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaSearch } from "react-icons/fa";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface JD {
   id: string;
@@ -53,7 +54,7 @@ const JdStatus: React.FC = () => {
       setFetchLoading(true);
 
       try {
-        const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+        const response = await fetch(`${API_BASE_URL}/jds`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,

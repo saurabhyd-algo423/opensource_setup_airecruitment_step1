@@ -64,3 +64,10 @@ AVATAR_MAPPING = {
 DEFAULT_AVATAR_CHARACTER = "Lisa"
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3000")
 INTERVIEW_PATH_PREFIX = os.getenv("INTERVIEW_PATH_PREFIX", "/interview")
+
+# Azure Cost Management Configuration (resource group scope)
+AZURE_SUBSCRIPTION_ID = (os.getenv("AZURE_SUBSCRIPTION_ID") or "").strip()
+AZURE_RESOURCE_GROUP = (os.getenv("AZURE_RESOURCE_GROUP") or "").strip()
+AZURE_TENANT_ID = (os.getenv("AZURE_TENANT_ID") or "").strip()
+AZURE_CLIENT_ID = (os.getenv("AZURE_CLIENT_ID") or "").strip()
+AZURE_CLIENT_SECRET = (os.getenv("AZURE_CLIENT_SECRET") or "").strip()

@@ -8,6 +8,8 @@ import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAdmin } from "../../utils/pii";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 interface Resume {
   id: string;
   name: string;
@@ -72,7 +74,7 @@ const navigate = useNavigate();
     const token = localStorage.getItem("token");
 
     try {
-      const res = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+      const res = await fetch(`${API_BASE_URL}/jds`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -139,8 +141,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-resumes/by-jd/${filterJd}`,
+        `${API_BASE_URL}/resumes/by-jd/${filterJd}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -242,7 +243,8 @@ const getFileType = (url: string, originalFile: string) => {
 
   /* ---------------- WEBSOCKET ---------------- */
   const connectWebSocket = (taskId: string) => {
-    const ws = new WebSocket(`wss://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
+    const wsUrl = API_BASE_URL.replace(/^http/, "ws");
+    const ws = new WebSocket(`${wsUrl}/ws/task/${taskId}`);
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -281,8 +283,7 @@ const getFileType = (url: string, originalFile: string) => {
 
 
 const deleteResumeAPI = async (resumeId: string, token: string) => {
-  const response = await fetch(`https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-resume/${resumeId}`, {
+  const response = await fetch(`${API_BASE_URL}/resume/${resumeId}`, {
     method: 'DELETE',
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -372,7 +373,7 @@ resume/${resumeId}`, {
 
     try {
        setDeleteProgress(50);
-      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes", {
+      const response = await fetch(`${API_BASE_URL}/resumes`, {
         method: "DELETE",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -488,8 +489,7 @@ const handleUpload = async (
   try {
     // Correct API (query param jd_id)
     const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-upload-resumes?jd_id=${jdId}`,
+      `${API_BASE_URL}/upload-resumes?jd_id=${jdId}`,
       {
         method: "POST",
         headers: {
@@ -691,18 +691,20 @@ const overallProgress =
         </div>
       ) : filteredResumes.length === 0 ? (
         <div className="no-resumes">No Resumes Found</div>
+) : filteredResumes.length === 0 ? (
+        <div className="no-resumes">No Resumes Found</div>
       ) : (
         <div className={`resume-grid ${animate ? "fade-out" : "fade-in"}`}>
           {currentResumes.map((resume) => (
             <div
               className="resume-card"
-              key={resume.id}
+key={resume.id}
               onClick={() => {
                 const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(
-      resume.file
-    )}&embedded=true`;
+                  resume.file
+                )}&embedded=true`;
 
-    setSelectedPdf(viewerUrl);
+                setSelectedPdf(viewerUrl);
               }}
             >
               <div className="pdf-card">

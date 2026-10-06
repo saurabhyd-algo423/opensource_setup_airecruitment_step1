@@ -10,6 +10,10 @@ import json
 from datetime import datetime, timedelta
 from config import SESSION_TIMEOUT_MINUTES
 
+# Cost tracking metrics
+COSMOS_OPERATION_COUNT = 0
+COSMOS_COST_PER_RU = 0.0025  # $0.0025 per 1000 RU
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 client = CosmosClient(COSMOS_URL, credential=COSMOS_KEY)
 
@@ -94,6 +98,8 @@ evaluations_container = containers['evaluations']
 
 
 def create_user(username: str, password: str, role: str = "viewer"):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     user = {
         "id": username,
         "username": username,
@@ -107,12 +113,16 @@ def create_user(username: str, password: str, role: str = "viewer"):
 
 
 def update_token_version(username: str, token_version: int):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     user = get_user(username)
     user["token_version"] = token_version
     user_container.upsert_item(user)
 
 
 def get_user(username: str):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     try:
         return user_container.read_item(item=username, partition_key=username)
     except:
@@ -120,6 +130,8 @@ def get_user(username: str):
 
 
 def list_users() -> List[Dict[str, Any]]:
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     query = "SELECT c.id, c.username, c.role, c.is_active, c.last_active FROM c"
     users = list(user_container.query_items(
         query=query,
@@ -139,6 +151,8 @@ def delete_user(username: str) -> bool:
 
 
 def create_resume(resume_id: str, metadata: Dict[str, Any], jd_id: str = None):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     document = {
         "id": resume_id,
         "metadata": json.dumps(metadata) if isinstance(metadata, dict) else metadata,
@@ -156,6 +170,8 @@ def create_resume(resume_id: str, metadata: Dict[str, Any], jd_id: str = None):
 
 
 def get_resume(resume_id: str) -> Optional[Dict[str, Any]]:
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     try:
         item = resume_container.read_item(item=resume_id, partition_key=resume_id)
         if isinstance(item.get("metadata"), str):
@@ -169,6 +185,8 @@ def get_resume(resume_id: str) -> Optional[Dict[str, Any]]:
 
 
 def get_resumes_by_jd(jd_id: str) -> List[Dict[str, Any]]:
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     try:
         query = "SELECT * FROM c WHERE c.jd_id = @jd_id"
         parameters = [{"name": "@jd_id", "value": jd_id}]
@@ -583,6 +601,8 @@ def delete_evaluation(resume_id: str) -> bool:
 
 
 def save_screening_results(jd_id: str, screened_resumes: List[Dict[str, Any]]):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     try:
         document = {
             "id": jd_id,
@@ -609,6 +629,8 @@ def get_screening_results(jd_id: str) -> Optional[Dict[str, Any]]:
 
 
 def update_screening_results(jd_id: str, new_resumes: List[Dict[str, Any]]):
+    global COSMOS_OPERATION_COUNT
+    COSMOS_OPERATION_COUNT += 1
     try:
         existing = get_screening_results(jd_id)
         if existing:

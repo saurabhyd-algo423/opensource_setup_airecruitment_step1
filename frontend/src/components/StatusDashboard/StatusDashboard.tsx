@@ -13,6 +13,8 @@ import {
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 /* ================= TYPES ================= */
 
 interface Candidate {
@@ -72,7 +74,7 @@ const handleSessionExpired = () => {
       setLoading(true);
 
       const res = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jd/${jdId}/candidates-status`,
+        `${API_BASE_URL}/jd/${jdId}/candidates-status`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -123,7 +125,7 @@ const handleDownload = async () => {
     const token = localStorage.getItem("token");
 
     const res = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jd/${jdId}/dashboard-export`,
+      `${API_BASE_URL}/jd/${jdId}/dashboard-export`,
       {
         method: "GET",
         headers: {

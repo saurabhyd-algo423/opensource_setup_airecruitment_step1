@@ -65,8 +65,8 @@ async def update_last_active_middleware(request: Request, call_next):
                 username = payload.get("sub")
                 if username:
                     update_user_last_active(username)
-            except:
-                pass
+            except JWTError:
+                pass  # Only catch JWT errors
     return await call_next(request)
 
 
@@ -1339,6 +1339,63 @@ async def send_interview_email(req: SendInterviewEmailRequest, user=Depends(requ
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+
+@app.get("/api/costs")
+def get_costs(
+    timeframe: str = "month",
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    user=Depends(verify_token),
+):
+    """
+    Return cost summary for the dashboard.
+    Primary source: Azure Cost Management API (actual costs, resource group scope).
+    Fallback: lightweight estimates from custom in-app tracking.
+    timeframe: "week" | "month" | "custom" (with from_date & to_date) | default = last 30 days
+    """
+    # ── 1. Try real Azure costs from Cost Management API ──────────────────
+    try:
+        from services.cost_service import get_azure_costs
+        azure = get_azure_costs(timeframe=timeframe, from_date=from_date, to_date=to_date)
+        return {
+            "costs": [
+                {"service": s["service"], "amount": s["amount"], "unit": "$", "change": 0}
+                for s in azure["services"]
+            ],
+            "total": azure["total"],
+            "currency": azure["currency"],
+            "trends": azure["trend"],
+            "timeframe": timeframe,
+            "source": "azure"
+        }
+    except Exception as e:
+        print(f"[COST] Azure Cost Management unavailable, falling back to estimates: {str(e)}")
+
+    # ── 2. Fallback: estimates from custom tracking ───────────────────────
+    from services.cosmos_service import COSMOS_OPERATION_COUNT as cosmos_ops
+    from services.blob_service import BLOB_OPERATION_COUNT as blob_ops, list_resume_files, list_jd_files, list_interview_files, list_screening_reports_files
+    from services.openai_service import OPENAI_OPERATION_COUNT as openai_ops
+
+    cosmos_cost = round(cosmos_ops * 0.0025, 4)
+    blob_cost = round(blob_ops * 0.0004, 4)
+    openai_cost = round(openai_ops * 0.50, 4)
+
+    total_cost = round(cosmos_cost + blob_cost + openai_cost, 4)
+
+    return {
+        "costs": [
+            {"service": "Cosmos DB", "amount": cosmos_cost, "unit": "$", "change": 0},
+            {"service": "Blob Storage", "amount": blob_cost, "unit": "$", "change": 0},
+            {"service": "Azure AI Services", "amount": openai_cost, "unit": "$", "change": 0},
+        ],
+        "total": total_cost,
+        "currency": "USD",
+        "trends": [],
+        "timeframe": timeframe,
+        "source": "estimate",
+        "message": "Showing estimates. Configure AZURE_SUBSCRIPTION_ID / AZURE_RESOURCE_GROUP and service principal env vars for actual Azure costs."
+    }
 
 
 setup_spa_serving(app)

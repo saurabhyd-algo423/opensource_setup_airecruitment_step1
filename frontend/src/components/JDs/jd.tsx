@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface JD {
   id: string;
@@ -76,7 +77,7 @@ const [comment, setComment] = useState("");
       setFetchLoading(true);
 
       try {
-        const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+        const response = await fetch(`${API_BASE_URL}/jds`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -116,8 +117,7 @@ const [comment, setComment] = useState("");
 
   const deleteJdAPI = async (jdId: string, token: string) => {
 
-    const response = await fetch(`https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-jd/${jdId}`, {
+    const response = await fetch(`${API_BASE_URL}/jd/${jdId}`, {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -215,7 +215,7 @@ jd/${jdId}`, {
     try {
       setDeleteProgress(50);
       console.log(" Calling DELETE ALL API");
-      const response = await fetch("https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds", {
+      const response = await fetch(`${API_BASE_URL}/jds`, {
         method: "DELETE",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -283,7 +283,8 @@ jd/${jdId}`, {
 
   /* ---------------- WEBSOCKET ---------------- */
   const connectWebSocket = (taskId: string) => {
-    const ws = new WebSocket(`wss://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/ws/task/${taskId}`);
+    const wsUrl = API_BASE_URL.replace(/^http/, "ws");
+    const ws = new WebSocket(`${wsUrl}/ws/task/${taskId}`);
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -361,7 +362,7 @@ jd/${jdId}`, {
       formData.append("recruiter_comments", comment || "");
 
       const response = await fetch(
-        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/upload-jds",
+        `${API_BASE_URL}/upload-jds`,
         {
           method: "POST",
           headers: {

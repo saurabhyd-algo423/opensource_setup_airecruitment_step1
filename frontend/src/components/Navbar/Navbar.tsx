@@ -7,6 +7,7 @@ import { isAdmin } from "../../utils/pii";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
 const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API ;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface Notification {
   id: string;
@@ -127,7 +128,7 @@ const Navbar = () => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3000);
       const res = await fetch(
-        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/logout",
+        `${API_BASE_URL}/logout`,
         {
           method: "POST",
           headers: {
@@ -202,6 +203,15 @@ const Navbar = () => {
             onClick={() => navigate("/users")}
           >
             USER MANAGEMENT
+          </button>
+        )}
+
+        {isAdmin() && (
+          <button
+            className={location.pathname === "/cost-dashboard" ? "active" : ""}
+            onClick={() => navigate("/cost-dashboard")}
+          >
+            COST DASHBOARD
           </button>
         )}
       </div>
