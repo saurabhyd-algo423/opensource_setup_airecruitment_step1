@@ -621,12 +621,6 @@ const Evaluation: React.FC = () => {
                     />
                   </td>
                   <td>
-                    <strong>{c.resumeScore}%</strong>
-                  </td>
-                  <td style={{ color: "#2563eb", fontWeight: 600 }}>
-                    {c.interviewScore}%
-                  </td>
-                  <td>
                     <EventDates
                       events={[
                         { label: "Resume uploaded", value: c.resumeUploadedAt },
@@ -635,6 +629,12 @@ const Evaluation: React.FC = () => {
                       ]}
                       variant="list"
                     />
+                  </td>
+                  <td>
+                    <strong>{c.resumeScore}%</strong>
+                  </td>
+                  <td style={{ color: "#2563eb", fontWeight: 600 }}>
+                    {c.interviewScore}%
                   </td>
 
                   <td>
