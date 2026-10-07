@@ -12,7 +12,7 @@ from typing import List, Optional, Dict, Any, Tuple
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
-from jose import jwt
+from jose import JWTError, jwt
 from services.excel_service import excel_export_service
 from config import MAX_ACTIVE_SESSIONS, SESSION_TIMEOUT_MINUTES
 from auth import create_access_token, verify_token, require_admin, JWT_SECRET_KEY, JWT_ALGORITHM
