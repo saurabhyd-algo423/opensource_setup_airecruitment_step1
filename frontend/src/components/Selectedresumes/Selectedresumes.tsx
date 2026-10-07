@@ -27,8 +27,10 @@ import Jeff from "../../assets/Jeff.png";
 import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 
@@ -92,6 +94,33 @@ const SelectedResumes: React.FC = () => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!jdId) return;
+    if (jd?.name && jd?.file) {
+      setJdName(jd.name);
+      setJdFile(jd.file);
+      return;
+    }
+    const fetchJd = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/jd/${jdId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const name = data.metadata?.title || data.metadata?.name || data.filename || jd?.name || "Job Description";
+          setJdName(name);
+          if (data.file_url) setJdFile(data.file_url);
+        }
+      } catch (err) {
+        console.error("Failed to load JD details", err);
+      }
+    };
+    fetchJd();
+  }, [jdId, jd]);
 
   useEffect(() => {
     if (!jdId) return;
@@ -1078,6 +1107,20 @@ const SelectedResumes: React.FC = () => {
 
       <PdfModal
         pdfUrl={selectedPdf}
+        onClose={() => setSelectedPdf(null)}
+        isLoading={pdfLoading}
+        onError={() => {
+          setPdfLoading(false);
+        }}
+      />
+
+      <PdfModal
+        pdfUrl={selectedPdf}
+        onClose={() => setSelectedPdf(null)}
+        isLoading={pdfLoading}
+        onError={() => {
+          setPdfLoading(false);
+        }}
         title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);
