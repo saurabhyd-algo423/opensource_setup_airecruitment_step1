@@ -11,6 +11,10 @@ from typing import List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+# Cost tracking metrics
+BLOB_OPERATION_COUNT = 0
+BLOB_COST_PER_OPERATION = 0.0004  # $0.0004 per 10K operations
+
 if not AZURE_STORAGE_CONNECTION_STRING:
     raise ValueError("AZURE_STORAGE_CONNECTION_STRING is not set in environment variables")
 if not AZURE_RESUME_CONTAINER:
@@ -204,6 +208,8 @@ def get_file_from_resume(filename):
 
 
 def list_resume_files():
+    global BLOB_OPERATION_COUNT
+    BLOB_OPERATION_COUNT += 1
     try:
         blobs = resume_container_client.list_blobs()
         files = [blob.name for blob in blobs]
@@ -364,6 +370,8 @@ def get_file_from_jd(filename):
 
 
 def list_jd_files():
+    global BLOB_OPERATION_COUNT
+    BLOB_OPERATION_COUNT += 1
     try:
         blobs = jd_container_client.list_blobs()
         files = [blob.name for blob in blobs]
@@ -466,6 +474,8 @@ def get_file_from_interview_container(filename: str) -> bytes:
 
 
 def list_interview_files():
+    global BLOB_OPERATION_COUNT
+    BLOB_OPERATION_COUNT += 1
     try:
         blobs = interview_container_client.list_blobs()
         files = [blob.name for blob in blobs]
@@ -539,6 +549,8 @@ def get_file_from_screening_reports(filename):
 
 
 def list_screening_reports_files():
+    global BLOB_OPERATION_COUNT
+    BLOB_OPERATION_COUNT += 1
     try:
         blobs = screening_container_client.list_blobs()
         files = [blob.name for blob in blobs]

@@ -145,7 +145,6 @@ const Evaluation: React.FC = () => {
   const [search, setSearch] = useState("");
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(false);
-
   const [selectedPdf, setSelectedPdf] = useState<string | null>(null);
   const [selectedPdfTitle, setSelectedPdfTitle] = useState("");
   const [pdfDownloadAction, setPdfDownloadAction] = useState<(() => Promise<unknown> | void) | null>(null);
@@ -312,6 +311,91 @@ const Evaluation: React.FC = () => {
       setCurrentPage(1);
     }
   };
+  /* ================= DOWNLOAD ================= */
+
+  const handleDownloadAll = async (resumeIds: string[]) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can download evaluation reports.");
+      return;
+    }
+    try {
+      setIsDownloading(true);
+      const token = localStorage.getItem("token");
+
+      const res = await fetch(`${API_BASE_URL}/download-evaluation-reports`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(resumeIds),
+      });
+
+      // 🚨 handle session expiry
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        window.location.href = "/";
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error("Download failed");
+      }
+
+      // 📦 get file
+      const blob = await res.blob();
+
+      // 🔍 detect file type
+      const contentType = res.headers.get("Content-Type");
+
+      let fileName = "evaluation_report";
+      console.log(contentType);
+      if (resumeIds.length === 1) {
+        // single file
+        if (contentType?.includes("pdf")) fileName += ".pdf";
+        else if (contentType?.includes("word")) fileName += ".docx";
+        else fileName += ".pdf";
+      } else {
+        // multiple → zip
+        fileName += ".zip";
+      }
+
+      // 📄 download with progress display
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.setAttribute("download", fileName);
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      setIsDownloading(false);
+      toast.success("Report downloaded Successfully...")
+    } catch (err) {
+      setIsDownloading(false);
+      toast.error("Error while Report downloading...")
+      console.error("Download error:", err);
+    }
+  };
+
+  const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    if (value === "") {
+      setRowsPerPage(0); // allow empty while typing
+      return;
+    }
+
+    const num = Number(value);
+
+    if (!isNaN(num)) {
+      setRowsPerPage(num);
+      setCurrentPage(1);
+    }
+  };
   /* ================= FILTER ================= */
 
   let filtered = candidates.filter((c) => {
@@ -385,18 +469,18 @@ const Evaluation: React.FC = () => {
         <div className="left-actions">
           <div className="title">
             {isAdmin() && (
-            <BulkDownloadMenu
-              selectedIds={selectedIds}
-              candidates={candidates.map((c): BulkCandidate => ({
-                id: c.id,
-                name: c.name,
-                resumeAvailable: c.resumeAvailable,
-                reportAvailable: c.reportAvailable,
-              }))}
-              pageType="evaluation"
-              jobTitle={selectedJd ? (jdOptions.find((j) => j.id === selectedJd)?.name ?? "") : ""}
-            />
-          )}
+              <BulkDownloadMenu
+                selectedIds={selectedIds}
+                candidates={candidates.map((c): BulkCandidate => ({
+                  id: c.id,
+                  name: c.name,
+                  resumeAvailable: c.resumeAvailable,
+                  reportAvailable: c.reportAvailable,
+                }))}
+                pageType="evaluation"
+                jobTitle={selectedJd ? (jdOptions.find((j) => j.id === selectedJd)?.name ?? "") : ""}
+              />
+            )}
             Evaluation
           </div>
         </div>

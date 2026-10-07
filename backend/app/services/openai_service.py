@@ -15,6 +15,11 @@ from typing import Dict, Any, Optional, List
 
 logger = logging.getLogger(__name__)
 
+# Cost tracking metrics
+OPENAI_OPERATION_COUNT = 0
+OPENAI_COST_PER_INPUT_TOKEN = 0.00015  # GPT-4o-mini input cost per 1K tokens
+OPENAI_COST_PER_OUTPUT_TOKEN = 0.0006  # GPT-4o-mini output cost per 1K tokens
+
 # Initialize OpenAI chat client
 chat_client = AzureOpenAI(
     api_key=AZURE_OPENAI_CHAT_KEY,
@@ -496,6 +501,8 @@ def _extract_stated_experience_years(summary: Optional[str]) -> Optional[float]:
 # =============================================================================
 
 def extract_resume_structured(text: str) -> tuple:
+    global OPENAI_OPERATION_COUNT
+    OPENAI_OPERATION_COUNT += 1
     """Extract structured data from resume text."""
     print(f"[LLM] Starting resume extraction, text length: {len(text)}")
     if not text or not text.strip():
@@ -1300,6 +1307,8 @@ Sections:
 # =============================================================================
 
 def extract_jd_structured(text: str, filename: str = None) -> tuple:
+    global OPENAI_OPERATION_COUNT
+    OPENAI_OPERATION_COUNT += 1
     """Extract structured fields from job description."""
     if not text or not text.strip():
         raise ValueError("Job description cannot be empty")

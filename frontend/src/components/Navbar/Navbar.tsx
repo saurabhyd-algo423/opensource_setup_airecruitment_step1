@@ -7,7 +7,8 @@ import { isAdmin, getUsername, getUserRole } from "../../utils/pii";
 import UserMenu from "../UserMenu/UserMenu";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
-const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API ;
+const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface Notification {
   id: string;
@@ -33,10 +34,10 @@ interface NavTab {
 
 const NAV_TABS: NavTab[] = [
   { label: "JOB DESCRIPTIONS", path: "/jds", activePaths: ["/selected-resumes"] },
-  { label: "RESUMES",           path: "/resumes" },
+  { label: "RESUMES", path: "/resumes" },
   { label: "SCHEDULED INTERVIEWS", path: "/scheduled-interviews" },
-  { label: "EVALUATION",        path: "/evaluation" },
-  { label: "USER MANAGEMENT",   path: "/users", adminOnly: true },
+  { label: "EVALUATION", path: "/evaluation" },
+  { label: "USER MANAGEMENT", path: "/users", adminOnly: true },
 ];
 
 const Navbar = () => {
@@ -125,7 +126,7 @@ const Navbar = () => {
           body: JSON.stringify({ ids: unreadIds }),
         });
         setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      } catch (_) {}
+      } catch (_) { }
     }
   };
 
@@ -147,7 +148,7 @@ const Navbar = () => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3000);
       const res = await fetch(
-        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/logout",
+        `${API_BASE_URL}/logout`,
         {
           method: "POST",
           headers: {
@@ -203,6 +204,61 @@ const Navbar = () => {
             </button>
           ))}
         </div>
+        {/* Nav links */}
+        <div className="nav-links">
+          <button
+            className={
+              location.pathname === "/jds" ||
+                location.pathname === "/selected-resumes"
+                ? "active"
+                : ""
+            }
+            onClick={() => navigate("/jds")}
+          >
+            JOB DESCRIPTIONS
+          </button>
+
+          <button
+            className={location.pathname === "/resumes" ? "active" : ""}
+            onClick={() => navigate("/resumes")}
+          >
+            RESUMES
+          </button>
+
+          <button
+            className={
+              location.pathname === "/scheduled-interviews" ? "active" : ""
+            }
+            onClick={() => navigate("/scheduled-interviews")}
+          >
+            SCHEDULED INTERVIEWS
+          </button>
+
+          <button
+            className={location.pathname === "/evaluation" ? "active" : ""}
+            onClick={() => navigate("/evaluation")}
+          >
+            EVALUATION
+          </button>
+
+          {isAdmin() && (
+            <button
+              className={location.pathname === "/users" ? "active" : ""}
+              onClick={() => navigate("/users")}
+            >
+              USER MANAGEMENT
+            </button>
+          )}
+
+          {isAdmin() && (
+            <button
+              className={location.pathname === "/cost-dashboard" ? "active" : ""}
+              onClick={() => navigate("/cost-dashboard")}
+            >
+              COST DASHBOARD
+            </button>
+          )}
+        </div>
 
         {/* Right actions */}
         <div className="right-actions">
@@ -248,7 +304,7 @@ const Navbar = () => {
                           </p>
                           <div className="notif-footer">
                             <span className="notif-time">{formatTime(n.created_at)}</span>
-                            
+
                           </div>
                         </div>
                       </li>

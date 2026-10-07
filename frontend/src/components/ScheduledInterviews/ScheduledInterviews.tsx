@@ -18,6 +18,8 @@ import JdPill from "../JdPill/JdPill";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 interface Candidate {
   id: string;
   name: string;
@@ -74,7 +76,7 @@ const ScheduledInterviews: React.FC = () => {
     try {
       setIsSubmitting(true);
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/schedule-interview/${selectedCandidate.id}`,
+        `${API_BASE_URL}/schedule-interview/${selectedCandidate.id}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -204,7 +206,7 @@ const ScheduledInterviews: React.FC = () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/cancel-interview/${id}`,
+        `${API_BASE_URL}/cancel-interview/${id}`,
         { method: "POST", headers: { Authorization: `Bearer ${token}` } }
       );
       const data = await response.json();

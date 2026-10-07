@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef  } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Navbar from "../Navbar/Navbar";
 import PdfModal from "../Modals/Pdfmodal";
 import SplitButton from "../SplitButton/SplitButton";
@@ -27,8 +27,8 @@ import Jeff from "../../assets/Jeff.png";
 import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 
@@ -89,7 +89,8 @@ const SelectedResumes: React.FC = () => {
   const [topN, setTopN] = useState<number | "">("");
   const [topPercent, setTopPercent] = useState<number | "">("");
   const [minScore, setMinScore] = useState<number | "">("");
-
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -122,237 +123,301 @@ const SelectedResumes: React.FC = () => {
 
 
 
- const handleSessionExpired = () => {
-  localStorage.removeItem("token");
+  const handleSessionExpired = () => {
+    localStorage.removeItem("token");
 
-  toast.error("Session expired. Please login again.");
+    toast.error("Session expired. Please login again.");
 
-  setTimeout(() => {
-    navigate("/");
-  }, 1500); // give toast time to show
-};
+    setTimeout(() => {
+      navigate("/");
+    }, 1500); // give toast time to show
+  };
 
-const isValidTeamsLink = (url: string) => {
-  const regex = /^http:\/\/(teams\.microsoft\.com|teams\.live\.com)\/.+/;
-  return regex.test(url);
-};
+  const isValidTeamsLink = (url: string) => {
+    const regex = /^http:\/\/(teams\.microsoft\.com|teams\.live\.com)\/.+/;
+    return regex.test(url);
+  };
 
 
-const handleAvatarSubmit = async (avatar: Avatar) => {
-  if (!isAdmin()) {
-    toast.error("Only admins can select an avatar.");
-    return;
-  }
-  if (!activeResume) return;
+  const handleAvatarSubmit = async (avatar: Avatar) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can select an avatar.");
+      return;
+    }
+    if (!activeResume) return;
 
-  const token = localStorage.getItem("token");
+    const token = localStorage.getItem("token");
 
-  if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
-
-  try {
-    const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-set-avatar/${activeResume.id}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          avatar_character: avatar.name, // ✅ IMPORTANT
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-     if (response.status === 401) {
+    if (!token) {
       handleSessionExpired();
-      throw new Error("Unauthorized");
+      throw new Error("No token");
     }
 
-    if (!response.ok) {
-      throw new Error(data.detail || "Failed to set avatar");
-    }
-
-    // ✅ Update UI
-    setResumes((prev) =>
-      prev.map((r) =>
-        r.id === activeResume.id
-          ? { ...r, avatar } // store full avatar object
-          : r
-      )
-    );
-
-    toast.success("Avatar set successfully 🎭");
-
-    // ✅ Close modal
-    setAvatarModalOpen(false);
-    setActiveResume(null);
-
-  } catch (error: any) {
-    if (error.message !== "Unauthorized") {
-    toast.error(error.message);
-  }
-  }
-};
-
-const handleInterviewSubmit = async ({ link }: { link: string }) => {
-  if (!selectedResume) return;
-
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
-
-   if (!link || !isValidTeamsLink(link)) {
-    alert("Please enter a valid Microsoft Teams meeting link.");
-    return;
-  }
-
-  try {
-    setIsSubmitting(true); // START LOADING
-
-    const response = await fetch(
-      `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-schedule-interview/${selectedResume.id}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          interview_link: link || "",
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-     if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
-
-    if (!response.ok) {
-      throw new Error(data.detail || "Failed to schedule interview");
-    }
-
-    // Update UI
-   
-setResumes((prev) =>
-  prev.filter((r) => r.id !== selectedResume.id)
-);
- 
-
-    // Close modal AFTER success 
-    toast.success("Interview Link Added Successfully...");
-    setShowModal(false);
-
-  } catch (err: any) {
-    if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
-  
-  } finally {
-    setIsSubmitting(false); // STOP LOADING
-  }
-};
-
-
-const handleRejectAll = async () => {
-  if (!isAdmin()) {
-    toast.error("Only admins can reject candidates.");
-    return;
-  }
-  // ✅ No selection check
-  if (selectedIds.length === 0) {
-    toast.error("No candidates selected");
-    return;
-  }
-
-  // ✅ Auth check
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
-
-  // ✅ Confirmation
-  const confirmReject = window.confirm(
-    `Reject ${selectedIds.length} selected candidate(s)?`
-  );
-
-  if (!confirmReject) return;
-
-  try {
-    const response = await fetch(
-      "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/reject-candidates", // ✅ correct API
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          resume_ids: selectedIds, // ✅ correct body format
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-     if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
-    // ✅ Handle API error
-    if (!response.ok) {
-      throw new Error(data.detail || "Reject failed");
-    }
-
-    // ✅ Extract failed IDs (if any)
-    const failedIds =
-      data.failed_ids?.map((item: any) => item.id) || [];
-
-    // ✅ Update UI (remove ONLY successful ones)
-    setResumes((prev) =>
-      prev.filter(
-        (resume) =>
-          !selectedIds.includes(resume.id) || failedIds.includes(resume.id)
-      )
-    );
-
-    // ✅ Clear selection
-    setSelectedIds([]);
-
-    // ✅ Success message
-    toast.success(data.message || "Candidates rejected");
-
-    // ⚠️ Partial failure handling
-    if (data.failed_count > 0) {
-      toast.warning(
-        `${data.failed_count} failed out of ${data.total_processed}`
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/set-avatar/${activeResume.id}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            avatar_character: avatar.name, // ✅ IMPORTANT
+          }),
+        }
       );
-      console.warn("Failed IDs:", data.failed_ids);
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to set avatar");
+      }
+
+      // ✅ Update UI
+      setResumes((prev) =>
+        prev.map((r) =>
+          r.id === activeResume.id
+            ? { ...r, avatar } // store full avatar object
+            : r
+        )
+      );
+
+      toast.success("Avatar set successfully 🎭");
+
+      // ✅ Close modal
+      setAvatarModalOpen(false);
+      setActiveResume(null);
+
+    } catch (error: any) {
+      if (error.message !== "Unauthorized") {
+        toast.error(error.message);
+      }
+    }
+  };
+
+  const handleInterviewSubmit = async ({ link }: { link: string }) => {
+    if (!selectedResume) return;
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      handleSessionExpired();
+      throw new Error("No token");
     }
 
-  } catch (err: any) {     
-    if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
-  }
-};
+    if (!link || !isValidTeamsLink(link)) {
+      alert("Please enter a valid Microsoft Teams meeting link.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true); // START LOADING
+
+      const response = await fetch(
+        `${API_BASE_URL}/schedule-interview/${selectedResume.id}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            interview_link: link || "",
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to schedule interview");
+      }
+
+      // Update UI
+
+      setResumes((prev) =>
+        prev.filter((r) => r.id !== selectedResume.id)
+      );
+
+
+      // Close modal AFTER success 
+      toast.success("Interview Link Added Successfully...");
+      setShowModal(false);
+
+    } catch (err: any) {
+      if (err.message !== "Unauthorized") {
+        toast.error(err.message);
+      }
+
+    } finally {
+      setIsSubmitting(false); // STOP LOADING
+    }
+  };
+
+
+  const handleRejectAll = async () => {
+    if (!isAdmin()) {
+      toast.error("Only admins can reject candidates.");
+      return;
+    }
+    // ✅ No selection check
+    if (selectedIds.length === 0) {
+      toast.error("No candidates selected");
+      return;
+    }
+
+    // ✅ Auth check
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      handleSessionExpired();
+      throw new Error("No token");
+    }
+
+    // ✅ Confirmation
+    const confirmReject = window.confirm(
+      `Reject ${selectedIds.length} selected candidate(s)?`
+    );
+
+    if (!confirmReject) return;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/reject-candidates`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            resume_ids: selectedIds, // ✅ correct body format
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
+      // ✅ Handle API error
+      if (!response.ok) {
+        throw new Error(data.detail || "Reject failed");
+      }
+
+      // ✅ Extract failed IDs (if any)
+      const failedIds =
+        data.failed_ids?.map((item: any) => item.id) || [];
+
+      // ✅ Update UI (remove ONLY successful ones)
+      setResumes((prev) =>
+        prev.filter(
+          (resume) =>
+            !selectedIds.includes(resume.id) || failedIds.includes(resume.id)
+        )
+      );
+
+      // ✅ Clear selection
+      setSelectedIds([]);
+
+      // ✅ Success message
+      toast.success(data.message || "Candidates rejected");
+
+      // ⚠️ Partial failure handling
+      if (data.failed_count > 0) {
+        toast.warning(
+          `${data.failed_count} failed out of ${data.total_processed}`
+        );
+        console.warn("Failed IDs:", data.failed_ids);
+      }
+
+    } catch (err: any) {
+      if (err.message !== "Unauthorized") {
+        toast.error(err.message);
+      }
+    }
+  };
 
   /* FETCH MATCHED RESUMES */
+
+  const handleDownloadAll = async (resumeIds: string[]) => {
+    try {
+      setIsDownloading(true);
+      const token = localStorage.getItem("token");
+
+      const res = await fetch(`${API_BASE_URL}/download-resumes`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(resumeIds),
+      });
+
+      // 🚨 handle session expiry
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        window.location.href = "/";
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error("Download failed");
+      }
+
+      // 📦 get file
+      const blob = await res.blob();
+
+      // 🔍 detect file type
+      const contentType = res.headers.get("Content-Type");
+
+      let fileName = "resumes";
+      console.log(contentType);
+      if (resumeIds.length === 1) {
+        // single file
+        if (contentType?.includes("pdf")) fileName += ".pdf";
+        else if (contentType?.includes("word")) fileName += ".docx";
+        else fileName += ".pdf";
+      } else {
+        // multiple → zip
+        fileName += ".zip";
+      }
+
+      // 📄 download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.setAttribute("download", fileName);
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      setIsDownloading(false);
+      toast.success("Resume Downloaded Successfully.");
+
+    } catch (err) {
+      setIsDownloading(false);
+      toast.error("Error while downloading...");
+      console.error("Download error:", err);
+    }
+  };
+
 
   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -370,106 +435,46 @@ const handleRejectAll = async () => {
     }
   };
 
-const handleSelectAll = () => {
-  const currentIds = currentResumes.map((r) => r.id);
+  const handleSelectAll = () => {
+    const currentIds = currentResumes.map((r) => r.id);
 
-  const allSelected = currentIds.every((id) =>
-    selectedIds.includes(id)
-  );
-
-  if (allSelected) {
-    // ❌ Unselect all
-    setSelectedIds((prev) =>
-      prev.filter((id) => !currentIds.includes(id))
-    );
-  } else {
-    // Select all
-    setSelectedIds((prev) => [
-      ...new Set([...prev, ...currentIds]),
-    ]);
-  }
-};
-
-const handleScheduleInterview = async (
-  resumeId: string,
-  candidateName: string
-) => {
-  if (!isAdmin()) {
-    toast.error("Only admins can schedule interviews.");
-    return;
-  }
-  if (!resumeId) return;
-
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
-
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/schedule-interview/${resumeId}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
+    const allSelected = currentIds.every((id) =>
+      selectedIds.includes(id)
     );
 
-    const data = await response.json();
-
-    if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        data.detail || "Failed to schedule interview"
+    if (allSelected) {
+      // ❌ Unselect all
+      setSelectedIds((prev) =>
+        prev.filter((id) => !currentIds.includes(id))
       );
+    } else {
+      // Select all
+      setSelectedIds((prev) => [
+        ...new Set([...prev, ...currentIds]),
+      ]);
     }
+  };
 
-    // ✅ Success message
-    toast.success(
-      `${candidateName} interview scheduled successfully`
-    );
-
-    // ✅ Remove candidate after 200ms
-    setTimeout(() => {
-      setResumes((prev) =>
-        prev.filter((r) => r.id !== resumeId)
-      );
-    }, 200);
-
-  } catch (err: any) {
-    if (err.message !== "Unauthorized") {
-      toast.error(err.message);
+  const handleScheduleInterview = async (
+    resumeId: string,
+    candidateName: string
+  ) => {
+    if (!isAdmin()) {
+      toast.error("Only admins can schedule interviews.");
+      return;
     }
-  }
-};
-const handleCopy = (id: string) => {
-  navigator.clipboard.writeText(id);
-  toast.success("Candidate ID copied!");
-};
-
- useEffect(() => {
-  const fetchMatchedResumes = async () => {
-    if (!jdId) return;
+    if (!resumeId) return;
 
     const token = localStorage.getItem("token");
 
-   if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
+    if (!token) {
+      handleSessionExpired();
+      throw new Error("No token");
+    }
 
     try {
-      setLoading(true);
-
       const response = await fetch(
-        `${API_BASE_URL}/select-resumes/${jdId}`,
+        `${API_BASE_URL}/schedule-interview/${resumeId}`,
         {
           method: "POST",
           headers: {
@@ -480,130 +485,190 @@ const handleCopy = (id: string) => {
 
       const data = await response.json();
 
-       if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
 
       if (!response.ok) {
-        throw new Error(data.detail || "Failed to fetch resumes");
+        throw new Error(
+          data.detail || "Failed to schedule interview"
+        );
       }
 
-      const formattedResumes: Resume[] = data.matches.map((match: any) => {
-  const avatarCharacter = match.avatar?.avatar_character?.trim();
+      // ✅ Success message
+      toast.success(
+        `${candidateName} interview scheduled successfully`
+      );
 
-  // 🔥 Direct mapping using value
-  let avatarImg = Lisa; // default fallback
-
-  if (avatarCharacter === "Max") avatarImg = Max;
-  else if (avatarCharacter === "Lisa") avatarImg = Lisa;
-  else if (avatarCharacter === "Harry") avatarImg = Harry;
-  else if (avatarCharacter === "Jeff") avatarImg = Jeff;
-  else if (avatarCharacter === "Lori") avatarImg = Lori;
-  else if (avatarCharacter === "Meg") avatarImg = Meg;
-
-
-  return {
-    id: match.resume_id,
-
-    name: match.candidate_info?.name || "N/A",
-    email: match.candidate_info?.email || "N/A",
-    phone: match.candidate_info?.phone || "N/A",
-    location: match.candidate_info?.location || "N/A",
-    resumeUploadedAt: match.resume_uploaded_at || null,
-
-    file: match.pdf_url,
-    reportLink: match.screening_report_url,
-
-    matchScore:
-      match.match_details.overall_score/100 ,
-
-    experience:
-      match.candidate_info?.total_experience_years ?? 0,
-
-    skills: match.candidate_info?.skills ?? [],
-
-    interviewLink: match.interview_link ?? "",
-  
-     avatar: avatarCharacter
-      ? {
-          id: avatarCharacter,
-          name: avatarCharacter,
-          img: avatarImg,
-        }
-      : undefined,
-  };
-});
-
-      if (data.job_description) {
-        const extractedTitle = data.job_description.title || data.job_description.name;
-        if (extractedTitle) {
-          setJdName((prev) => prev || extractedTitle);
-        }
-      }
-
-      setResumes(formattedResumes);
+      // ✅ Remove candidate after 200ms
+      setTimeout(() => {
+        setResumes((prev) =>
+          prev.filter((r) => r.id !== resumeId)
+        );
+      }, 200);
 
     } catch (err: any) {
-     if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
-    } finally {
-      setLoading(false);
+      if (err.message !== "Unauthorized") {
+        toast.error(err.message);
+      }
     }
   };
-
-  fetchMatchedResumes();
-}, [jdId, navigate]);
+  const handleCopy = (id: string) => {
+    navigator.clipboard.writeText(id);
+    toast.success("Candidate ID copied!");
+  };
 
   useEffect(() => {
-  const handleClickOutside = (event: MouseEvent) => {
-    if (
-      filterRef.current &&
-      !filterRef.current.contains(event.target as Node)
-    ) {
-      setShowFilter(false);
-    }
-  };
+    const fetchMatchedResumes = async () => {
+      if (!jdId) return;
 
-  document.addEventListener("mousedown", handleClickOutside);
+      const token = localStorage.getItem("token");
 
-  return () => {
-    document.removeEventListener("mousedown", handleClickOutside);
-  };
-}, []);
+      if (!token) {
+        handleSessionExpired();
+        throw new Error("No token");
+      }
+
+      try {
+        setLoading(true);
+
+        const response = await fetch(
+          `${API_BASE_URL}/select-resumes/${jdId}`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+          handleSessionExpired();
+          throw new Error("Unauthorized");
+        }
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Failed to fetch resumes");
+        }
+
+        const formattedResumes: Resume[] = data.matches.map((match: any) => {
+          const avatarCharacter = match.avatar?.avatar_character?.trim();
+
+          // 🔥 Direct mapping using value
+          let avatarImg = Lisa; // default fallback
+
+          if (avatarCharacter === "Max") avatarImg = Max;
+          else if (avatarCharacter === "Lisa") avatarImg = Lisa;
+          else if (avatarCharacter === "Harry") avatarImg = Harry;
+          else if (avatarCharacter === "Jeff") avatarImg = Jeff;
+          else if (avatarCharacter === "Lori") avatarImg = Lori;
+          else if (avatarCharacter === "Meg") avatarImg = Meg;
+
+
+          return {
+            id: match.resume_id,
+
+            name: match.candidate_info?.name || "N/A",
+            email: match.candidate_info?.email || "N/A",
+            phone: match.candidate_info?.phone || "N/A",
+            location: match.candidate_info?.location || "N/A",
+            resumeUploadedAt: match.resume_uploaded_at || null,
+
+            file: match.pdf_url,
+            reportLink: match.screening_report_url,
+
+            matchScore:
+              match.match_details.overall_score / 100,
+
+            experience:
+              match.candidate_info?.total_experience_years ?? 0,
+
+            skills: match.candidate_info?.skills ?? [],
+
+            interviewLink: match.interview_link ?? "",
+
+            avatar: avatarCharacter
+              ? {
+                id: avatarCharacter,
+                name: avatarCharacter,
+                img: avatarImg,
+              }
+              : undefined,
+          };
+        });
+
+        if (data.job_description) {
+          const extractedTitle = data.job_description.title || data.job_description.name;
+          if (extractedTitle) {
+            setJdName((prev) => prev || extractedTitle);
+          }
+        }
+
+        setResumes(formattedResumes);
+
+      } catch (err: any) {
+        if (err.message !== "Unauthorized") {
+          toast.error(err.message);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMatchedResumes();
+  }, [jdId, navigate]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        filterRef.current &&
+        !filterRef.current.contains(event.target as Node)
+      ) {
+        setShowFilter(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   /* SEARCH */
 
   let filteredResumes = resumes.filter((resume) =>
-  (resume.name || "").toLowerCase().includes(search.toLowerCase()) ||
-  (resume.location || "").toLowerCase().includes(search.toLowerCase())
-);
-
-// Min Score
-if (minScore !== "") {
-  filteredResumes = filteredResumes.filter(
-    (r) => r.matchScore * 100 >= Number(minScore)
+    (resume.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    (resume.location || "").toLowerCase().includes(search.toLowerCase())
   );
-}
 
-// Sort by score
-filteredResumes = [...filteredResumes].sort(
-  (a, b) => b.matchScore - a.matchScore
-);
+  // Min Score
+  if (minScore !== "") {
+    filteredResumes = filteredResumes.filter(
+      (r) => r.matchScore * 100 >= Number(minScore)
+    );
+  }
 
-// Top N
-if (topN !== "") {
-  filteredResumes = filteredResumes.slice(0, Number(topN));
-}
-
-// Top %
-if (topPercent !== "") {
-  const count = Math.ceil(
-    (Number(topPercent) / 100) * filteredResumes.length
+  // Sort by score
+  filteredResumes = [...filteredResumes].sort(
+    (a, b) => b.matchScore - a.matchScore
   );
-  filteredResumes = filteredResumes.slice(0, count);
-}
+
+  // Top N
+  if (topN !== "") {
+    filteredResumes = filteredResumes.slice(0, Number(topN));
+  }
+
+  // Top %
+  if (topPercent !== "") {
+    const count = Math.ceil(
+      (Number(topPercent) / 100) * filteredResumes.length
+    );
+    filteredResumes = filteredResumes.slice(0, count);
+  }
 
 
   /* PAGINATION */
@@ -676,132 +741,131 @@ if (topPercent !== "") {
 
       {/* HEADER */}
 
-    <div className="selected-header">
+      <div className="selected-header">
 
-  {/* LEFT */}
-  <div className="title">
-    {isAdmin() && (
-      <BulkDownloadMenu
-        selectedIds={selectedIds}
-        candidates={resumes.map((r): BulkCandidate => ({
-          id: r.id,
-          name: r.name,
-          resumeAvailable: Boolean(r.file),
-          reportAvailable: Boolean(r.reportLink),
-        }))}
-        pageType="screening"
-        jobTitle={jdName}
-      />
-    )}
+        {/* LEFT */}
+        <div className="title">
+          {isAdmin() && (
+            <BulkDownloadMenu
+              selectedIds={selectedIds}
+              candidates={resumes.map((r): BulkCandidate => ({
+                id: r.id,
+                name: r.name,
+                resumeAvailable: Boolean(r.file),
+                reportAvailable: Boolean(r.reportLink),
+              }))}
+              pageType="screening"
+              jobTitle={jdName}
+            />
+          )}
 
-    {isAdmin() && <button
-      className={`bulk-reject-btn ${
-        selectedIds.length === 0 ? "disabled" : "active"
-      }`}
-      onClick={handleRejectAll}
-      disabled={selectedIds.length === 0}
-    >
-      Reject Selected ({selectedIds.length})
-    </button>}
-
-    {/* INLINE JD BOX */}
-    <div className="screening-jd-inline-box">
-      <span className="sijb-label">Job Description</span>
-      <span
-        className="sijb-role"
-        title={jdName || "Job Description"}
-      >
-        {jdName || "Job Description"}
-      </span>
-      <button
-        type="button"
-        className="sijb-view-btn"
-        onClick={handleViewJd}
-      >
-        View JD
-      </button>
-    </div>
-
-    <span className="title-text">
-      All resumes after screening are displayed below
-    </span>
-  </div>
-
-  {/* RIGHT */}
-  <div className="right-section">
-
-    <div className="search-box">
-      <input
-        type="text"
-        placeholder="Search resume by name or Location"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setCurrentPage(1);
-        }}
-      />
-      <FaSearch />
-    </div>
-
-   <div className="filter-wrapper" ref={filterRef}>
-      <button
-  className="filter-btn"
-  onClick={(e) => {
-    e.stopPropagation();
-    setShowFilter(!showFilter);
-  }}
->
-  Filter ⚙️
-</button>
-
-      {showFilter && (
-        <div className="filter-dropdown">
-          <label>Top N</label>
-          <input
-            type="number"
-            value={topN}
-            onChange={(e) => {
-              setTopN(e.target.value === "" ? "" : Number(e.target.value));
-              setTopPercent("");
-            }}
-          />
-
-          <label>Top N%</label>
-          <input
-            type="number"
-            value={topPercent}
-            onChange={(e) => {
-              setTopPercent(e.target.value === "" ? "" : Number(e.target.value));
-              setTopN("");
-            }}
-          />
-
-          <label>Min Score %</label>
-          <input
-            type="number"
-            value={minScore}
-            onChange={(e) =>
-              setMinScore(e.target.value === "" ? "" : Number(e.target.value))
-            }
-          />
-
-          <button
-            className="clear-btn"
-            onClick={() => {
-              setTopN("");
-              setTopPercent("");
-              setMinScore("");
-            }}
+          {isAdmin() && <button
+            className={`bulk-reject-btn ${selectedIds.length === 0 ? "disabled" : "active"
+              }`}
+            onClick={handleRejectAll}
+            disabled={selectedIds.length === 0}
           >
-            Clear Filters
-          </button>
+            Reject Selected ({selectedIds.length})
+          </button>}
+
+          {/* INLINE JD BOX */}
+          <div className="screening-jd-inline-box">
+            <span className="sijb-label">Job Description</span>
+            <span
+              className="sijb-role"
+              title={jdName || "Job Description"}
+            >
+              {jdName || "Job Description"}
+            </span>
+            <button
+              type="button"
+              className="sijb-view-btn"
+              onClick={handleViewJd}
+            >
+              View JD
+            </button>
+          </div>
+
+          <span className="title-text">
+            All resumes after screening are displayed below
+          </span>
         </div>
-      )}
-    </div>
 
-  </div>
+        {/* RIGHT */}
+        <div className="right-section">
 
-</div>
+          <div className="search-box">
+            <input
+              type="text"
+              placeholder="Search resume by name or Location"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+            <FaSearch />
+          </div>
+
+          <div className="filter-wrapper" ref={filterRef}>
+            <button
+              className="filter-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowFilter(!showFilter);
+              }}
+            >
+              Filter ⚙️
+            </button>
+
+            {showFilter && (
+              <div className="filter-dropdown">
+                <label>Top N</label>
+                <input
+                  type="number"
+                  value={topN}
+                  onChange={(e) => {
+                    setTopN(e.target.value === "" ? "" : Number(e.target.value));
+                    setTopPercent("");
+                  }}
+                />
+
+                <label>Top N%</label>
+                <input
+                  type="number"
+                  value={topPercent}
+                  onChange={(e) => {
+                    setTopPercent(e.target.value === "" ? "" : Number(e.target.value));
+                    setTopN("");
+                  }}
+                />
+
+                <label>Min Score %</label>
+                <input
+                  type="number"
+                  value={minScore}
+                  onChange={(e) =>
+                    setMinScore(e.target.value === "" ? "" : Number(e.target.value))
+                  }
+                />
+
+                <button
+                  className="clear-btn"
+                  onClick={() => {
+                    setTopN("");
+                    setTopPercent("");
+                    setMinScore("");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
+          </div>
+
+        </div>
+
+      </div>
 
       {/* TABLE */}
 
@@ -823,17 +887,17 @@ if (topPercent !== "") {
 
               <tr>
                 {isAdmin() && <th>
-  <input
-    type="checkbox"
-    checked={
-      currentResumes.length > 0 &&
-      currentResumes.every((r) =>
-        selectedIds.includes(r.id)
-      )
-    }
-    onChange={handleSelectAll}
-  /> 
-</th>}
+                  <input
+                    type="checkbox"
+                    checked={
+                      currentResumes.length > 0 &&
+                      currentResumes.every((r) =>
+                        selectedIds.includes(r.id)
+                      )
+                    }
+                    onChange={handleSelectAll}
+                  />
+                </th>}
                 <th>Candidate Id</th>
                 <th>Candidate</th>
                 <th>Uploaded On</th>
@@ -907,26 +971,26 @@ if (topPercent !== "") {
                     />
                   </td>
 
-  {isAdmin() && <td>
-  <img
-    src={resume.avatar?.img}
-    alt="avatar"
-    className="avatar-passport"
-    onClick={() => {
-      setActiveResume(resume);
-      setAvatarModalOpen(true);
-    }}
-  />
-</td>}
+                  {isAdmin() && <td>
+                    <img
+                      src={resume.avatar?.img}
+                      alt="avatar"
+                      className="avatar-passport"
+                      onClick={() => {
+                        setActiveResume(resume);
+                        setAvatarModalOpen(true);
+                      }}
+                    />
+                  </td>}
                   {isAdmin() && <td>
 
                     <button
-                    className="done-btn"
- onClick={() => handleScheduleInterview(resume.id, resume.name)}
->
-  Schedule
+                      className="done-btn"
+                      onClick={() => handleScheduleInterview(resume.id, resume.name)}
+                    >
+                      Schedule
 
-</button>
+                    </button>
 
                   </td>}
                   <td>
@@ -1019,29 +1083,34 @@ if (topPercent !== "") {
           setSelectedPdf(null);
           setSelectedPdfTitle("");
           setPdfDownloadAction(null);
+          setPdfLoading(false);
         }}
         onDownload={pdfDownloadAction || undefined}
-      /> 
-<InterviewModal
-  isOpen={showModal}
-  onClose={() => setShowModal(false)}
-  onSubmit={handleInterviewSubmit}
-  isSubmitting={isSubmitting}   // 👈 ADD THIS
-  initialData={
-    selectedResume?.interviewLink
-      ? { link: selectedResume.interviewLink }
-      : undefined
-  }
-/>
+        isLoading={pdfLoading}
+        onError={() => {
+          setPdfLoading(false);
+        }}
+      />
+      <InterviewModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSubmit={handleInterviewSubmit}
+        isSubmitting={isSubmitting}   // 👈 ADD THIS
+        initialData={
+          selectedResume?.interviewLink
+            ? { link: selectedResume.interviewLink }
+            : undefined
+        }
+      />
 
-<AvatarModal
-  isOpen={avatarModalOpen}
-  onClose={() => {
-    setAvatarModalOpen(false);
-    setActiveResume(null);
-  }}
-  onSubmit={handleAvatarSubmit}
-/>
+      <AvatarModal
+        isOpen={avatarModalOpen}
+        onClose={() => {
+          setAvatarModalOpen(false);
+          setActiveResume(null);
+        }}
+        onSubmit={handleAvatarSubmit}
+      />
     </div>
 
   );

@@ -18,6 +18,8 @@ import { getApiBaseUrl } from "../../utils/download";
 
 const API_BASE_URL = getApiBaseUrl();
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 /* ================= TYPES ================= */
 
 interface Candidate {

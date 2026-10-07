@@ -5,6 +5,7 @@ import Navbar from "../Navbar/Navbar";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isAdmin } from "../../utils/pii";
+
 import EventDates from "../EventDates/EventDates";
 import FileIcon from "../FileIcon/FileIcon";
 import KebabMenu from "../KebabMenu/KebabMenu";
@@ -15,7 +16,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 const WEBSOCKET_URL = import.meta.env.VITE_WEBSOCKET_URL ||
   `${API_BASE_URL.replace(/^http/, "ws")}/ws`;
-
 
 interface JD {
   id: string;
