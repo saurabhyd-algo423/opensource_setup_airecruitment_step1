@@ -22,12 +22,13 @@ interface JD {
   name: string;
   file: string;
   uploadedAt: string | null;
+  originalFile: string; // Store original filename with extension for file type detection
 }
 
 const Jd: React.FC = () => {
   const navigate = useNavigate();
   const [showUploadModal, setShowUploadModal] = useState(false);
-const [comment, setComment] = useState("");
+  const [comment, setComment] = useState("");
   const [jds, setJds] = useState<JD[]>([]);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +51,16 @@ const [comment, setComment] = useState("");
   >({});
 
   const itemsPerPage = 14;
+
+  // Helper function to determine file type
+  const getJDFileType = (originalFile: string) => {
+    if (!originalFile) return "pdf"; // Default to PDF
+    const name = originalFile.toLowerCase();
+    if (name.endsWith(".doc") || name.endsWith(".docx")) return "doc";
+    if (name.endsWith(".pdf")) return "pdf";
+    return "pdf"; // Default to PDF for unknown types
+  };
+
   // const getAuthToken = () => {
   //   return localStorage.getItem('token') || '';
   // };
@@ -63,26 +74,26 @@ const [comment, setComment] = useState("");
     }
   }, [completedCount, totalFiles]);
 
- const handleSessionExpired = () => {
-  localStorage.removeItem("token");
+  const handleSessionExpired = () => {
+    localStorage.removeItem("token");
 
-  toast.error("Session expired. Please login again.");
+    toast.error("Session expired. Please login again.");
 
-  setTimeout(() => {
-    navigate("/");
-  }, 1500); // give toast time to show
-};
+    setTimeout(() => {
+      navigate("/");
+    }, 1500); // give toast time to show
+  };
 
-  
+
   /* ---------------- FETCH RESUMES ---------------- */
   useEffect(() => {
     const fetchResumes = async () => {
       const token = localStorage.getItem("token");
 
-       if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
+      if (!token) {
+        handleSessionExpired();
+        throw new Error("No token");
+      }
 
       setFetchLoading(true);
 
@@ -96,27 +107,46 @@ const [comment, setComment] = useState("");
 
         const data = await response.json();
 
-         if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
+        if (response.status === 401) {
+          handleSessionExpired();
+          throw new Error("Unauthorized");
+        }
 
         if (!response.ok) {
           throw new Error(data.detail || "Failed to fetch Jd's");
         }
 
-        const formattedJds: JD[] = data.jds.map((item: any) => ({
-          id: item.id,
-          name: item.metadata?.name || item.filename,
-          file: item.file_url,
+        const formattedJds: JD[] = data.jds.map((item: any) => {
+          // Store original filename for file type detection
+          const originalFilename = item.filename || "";
+
+          // Extract clean job title from metadata or clean the filename
+          let displayName = item.metadata?.title || item.metadata?.name || item.filename;
+
+          // If displayName contains UUID, clean it up
+          if (displayName && displayName.includes('_')) {
+            // Remove UUID suffix (pattern: _xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+            displayName = displayName.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+            // Remove file extension
+            displayName = displayName.replace(/\.[^/.]+$/, '');
+            // Replace underscores with spaces for better readability
+            displayName = displayName.replace(/_/g, ' ');
+          }
+
+          return {
+            id: item.id,
+            name: displayName || item.filename, // Fallback to filename if all else fails
+            file: item.file_url,
+            originalFile: originalFilename, // Store original filename with extension
+          };
           uploadedAt: item.jd_uploaded_at || null,
-        }));
+        });
 
         setJds(formattedJds);
-      } catch (err:any) {
+      } catch (err: any) {
         if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
+          toast.error(err.message);
+        }
       } finally {
         setFetchLoading(false);
       }
@@ -181,10 +211,10 @@ const [comment, setComment] = useState("");
     const token = localStorage.getItem("token");
     console.log("Token for delete:", token ? "Found" : "Missing");
 
-     if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
+    if (!token) {
+      handleSessionExpired();
+      throw new Error("No token");
+    }
 
     setDeletingId(id);
     setDeleteProgress(20);
@@ -207,8 +237,8 @@ const [comment, setComment] = useState("");
 
     } catch (err: any) {
       if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  }
+        toast.error(err.message);
+      }
     } finally {
       setDeletingId(null);
       setDeleteProgress(0);
@@ -235,10 +265,10 @@ const [comment, setComment] = useState("");
     const token = localStorage.getItem("token");
     console.log(" Token for delete all:", token ? "Found" : "Missing");
 
-     if (!token) {
-    handleSessionExpired();
-    throw new Error("No token");
-  }
+    if (!token) {
+      handleSessionExpired();
+      throw new Error("No token");
+    }
 
     // setFetchLoading(true);
     setDeletingId("-2");
@@ -260,10 +290,10 @@ const [comment, setComment] = useState("");
       const data = await response.json();
       console.log(" Delete all response data:", data);
 
-       if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
 
       if (!response.ok) {
         console.error(" Delete all failed:", data);
@@ -280,12 +310,12 @@ const [comment, setComment] = useState("");
       console.log(" All JDs deleted successfully");
       // alert(data.message || 'All job descriptions deleted successfully');
     } catch (err: any) {
-     if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  
-      setDeletingId(null);
-      setDeleteProgress(0);
-     }
+      if (err.message !== "Unauthorized") {
+        toast.error(err.message);
+
+        setDeletingId(null);
+        setDeleteProgress(0);
+      }
     }
   };
 
@@ -334,21 +364,33 @@ const [comment, setComment] = useState("");
 
 
       if (data.stage === "completed") {
-  setJds((prev) => {
-    const exists = prev.find(jd => jd.id === data.resume_id);
-    if (exists) return prev;
+        setJds((prev) => {
+          const exists = prev.find(jd => jd.id === data.resume_id);
+          if (exists) return prev;
 
-    return [
-      {
-        id: data.resume_id,
-        name: data.filename,
-        file: "",
-        uploadedAt: data.jd_uploaded_at || null,
-      },
-      ...prev,
-    ];
-  });
-}
+          // Clean the filename to remove UUID and extension
+          let displayName = data.filename;
+          if (displayName && displayName.includes('_')) {
+            // Remove UUID suffix (pattern: _xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+            displayName = displayName.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+            // Remove file extension
+            displayName = displayName.replace(/\.[^/.]+$/, '');
+            // Replace underscores with spaces for better readability
+            displayName = displayName.replace(/_/g, ' ');
+          }
+
+          return [
+            {
+              id: data.resume_id,
+              name: displayName || data.filename,
+              file: "",
+              uploadedAt: data.jd_uploaded_at || null,
+              originalFile: data.filename, // Store original filename with extension
+            },
+            ...prev,
+          ];
+        });
+      }
 
     };
 
@@ -362,31 +404,120 @@ const [comment, setComment] = useState("");
   const handleUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-      if (!isAdmin()) {
-        toast.error("Only admins can upload job descriptions.");
-        return;
-      }
+    if (!isAdmin()) {
+      toast.error("Only admins can upload job descriptions.");
+      return;
+    }
     if (!e.target.files) return;
 
-    const file = Array.from(e.target.files);
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
 
-    setTotalFiles(file.length);
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      handleSessionExpired();
+      setShowUploadModal(false);
+      throw new Error("No token");
+    }
+
+    // Check for duplicates by fetching existing JDs
+    let filesToUpload = files;
+    try {
+      const response = await fetch(
+        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
+
+      if (response.ok) {
+        const data = await response.json();
+        const existingJDs = data.jds || [];
+
+        console.log("Existing JDs for duplicate check:", existingJDs);
+
+        // Helper function to extract JD title from filename
+        const extractJDTitle = (filename: string) => {
+          let title = filename.replace(/\.[^/.]+$/, "").toLowerCase().trim();
+
+          // If title contains UUID, remove it for better comparison
+          if (title.includes('_')) {
+            title = title.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
+            title = title.replace(/_/g, ' ').trim();
+          }
+
+          return title;
+        };
+
+        // Build a set of existing JD titles for efficient lookup
+        const existingJDTitles = new Set(
+          existingJDs
+            .map((jd: any) => {
+              // Try to get title from metadata, name, or filename
+              const jdTitle =
+                jd.metadata?.title ||
+                jd.metadata?.name ||
+                jd.filename ||
+                "";
+              const extracted = extractJDTitle(jdTitle);
+              console.log(`Processing existing JD: "${jdTitle}" -> "${extracted}"`);
+              return extracted;
+            })
+            .filter((title: string) => title.length > 0) // Filter out empty titles
+        );
+
+        console.log("Existing JD titles set:", Array.from(existingJDTitles));
+
+        // Check for duplicates by comparing JD titles
+        const duplicateFiles = files.filter(file => {
+          const uploadedJDTitle = extractJDTitle(file.name);
+          console.log(`Checking uploaded file: "${file.name}" -> "${uploadedJDTitle}"`);
+          const isDuplicate = existingJDTitles.has(uploadedJDTitle);
+          console.log(`Is duplicate: ${isDuplicate}`);
+          return isDuplicate;
+        });
+
+        if (duplicateFiles.length > 0) {
+          // Filter out duplicates and continue with non-duplicate files
+          filesToUpload = files.filter(file =>
+            !duplicateFiles.some(dup => dup.name === file.name)
+          );
+
+          toast.warning(
+            `Skipped duplicate JD(s): ${duplicateFiles.map(f => f.name).join(", ")}`
+          );
+
+          // If all files are duplicates, show error and return
+          if (filesToUpload.length === 0) {
+            e.target.value = "";
+            setShowUploadModal(false);
+            return;
+          }
+        }
+      }
+    } catch (err: any) {
+      if (err.message !== "Unauthorized") {
+        console.error("Error checking for duplicates:", err);
+        // Continue with upload even if duplicate check fails
+      }
+    }
+
+    setTotalFiles(filesToUpload.length);
     setCompletedCount(0);
     setProgressData({});
     setShowProgressModal(true);
 
-    const token = localStorage.getItem("token");
-
-     if (!token) {
-    handleSessionExpired();
-    setShowProgressModal(false);
-    throw new Error("No token");
-  }
-
-
     try {
       const formData = new FormData();
-      file.forEach((file) => {
+      filesToUpload.forEach((file) => {
         formData.append("files", file);
       });
 
@@ -406,20 +537,23 @@ const [comment, setComment] = useState("");
 
       const data = await response.json();
 
-       if (response.status === 401) {
-      handleSessionExpired();
-      throw new Error("Unauthorized");
-    }
+      if (response.status === 401) {
+        handleSessionExpired();
+        throw new Error("Unauthorized");
+      }
 
       connectWebSocket(data.task_id);
 
 
-    } catch (err:any) {
+    } catch (err: any) {
       if (err.message !== "Unauthorized") {
-    toast.error(err.message);
-  
-      setShowProgressModal(false);
+        toast.error(err.message);
+
+        setShowProgressModal(false);
       }
+    } finally {
+      // Reset file input
+      e.target.value = "";
     }
   };
 
@@ -445,39 +579,39 @@ const [comment, setComment] = useState("");
       <div className="top-actions">
         <div className="left-actions">
 
-        <div className="search-box">
+          <div className="search-box">
 
-          <input
-            type="text"
-            placeholder="Enter title to search JD"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setCurrentPage(1);
-            }}
-          />
+            <input
+              type="text"
+              placeholder="Enter title to search JD"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
 
-          <FaSearch />
+            <FaSearch />
+
+          </div>
+        </div>
+        <div className="right-actions">
+          {isAdmin() && <button
+            className="upload-btn"
+            onClick={() => setShowUploadModal(true)}
+          >
+            Upload JD
+          </button>}
+
+          {isAdmin() && <button
+            className="delete-all-btn"
+            onClick={handleDeleteAll}
+            disabled={jds.length === 0 || fetchLoading}
+          >
+            Delete All JDs
+          </button>}
 
         </div>
-</div>
-<div className="right-actions">
-        {isAdmin() && <button
-  className="upload-btn"
-  onClick={() => setShowUploadModal(true)}
->
-  Upload JD
-      </button>}
-
-        {isAdmin() && <button
-          className="delete-all-btn"
-          onClick={handleDeleteAll}
-          disabled={jds.length === 0 || fetchLoading}
-        >
-          Delete All JDs
-        </button>}
-
-      </div>
       </div>
 
       {/* JD GRID */}
@@ -500,7 +634,7 @@ const [comment, setComment] = useState("");
             <div
               key={jd.id}
               className="resume-card"
-             onClick={() =>
+              onClick={() =>
                 navigate(
                   `/selected-resumes/${jd.id}`,
                   {
@@ -532,6 +666,28 @@ const [comment, setComment] = useState("");
                   ]}
                 />
                 <FileIcon filename={jd.name} displayName={jd.name} />
+
+                {isAdmin() && <FaTrash
+                  className={`delete-icon ${isDeleting === jd.id ? 'deleting' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(jd.id);
+                  }}
+                  style={{
+                    opacity: isDeleting === jd.id ? 0.5 : 1,
+                    cursor: isDeleting === jd.id ? 'not-allowed' : 'pointer'
+                  }}
+                />}
+                <div className="pdf-icon">📄</div>
+
+                <div className="file-icon">
+                  {getJDFileType(jd.originalFile) === "doc" ? (
+                    <div className="doc-icon">W</div>
+                  ) : (
+                    <div className="pdf-strip">PDF</div>
+                  )}
+                </div>
+
               </div>
 
               <EventDates
@@ -623,44 +779,44 @@ const [comment, setComment] = useState("");
         </div>
       )}
 
-{isAdmin() && showUploadModal && (
-  <div className="modal-overlay">
-    <div className="upload-modal">
+      {isAdmin() && showUploadModal && (
+        <div className="modal-overlay">
+          <div className="upload-modal">
 
-      <h3>Upload Job Description</h3>
+            <h3>Upload Job Description</h3>
 
-      {/* Comment */}
-      <label>Recruiter Comment</label>
-      <input
-        type="text"
-        placeholder="Eg. Focus on genAi skills"
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-      />
+            {/* Comment */}
+            <label>Recruiter Comment</label>
+            <input
+              type="text"
+              placeholder="Eg. Focus on genAi skills"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
 
-      {/* File Upload */}
-      <label htmlFor="">Upload Jds</label>
-      <input
-        type="file"
-        accept=".pdf,.zip,.docx,.doc"
-        multiple
-        onChange={(e) => {
-          handleUpload(e);
-          setShowUploadModal(false); // close after select
-        }}
-      />
+            {/* File Upload */}
+            <label htmlFor="">Upload Jds</label>
+            <input
+              type="file"
+              accept=".pdf,.zip,.docx,.doc"
+              multiple
+              onChange={(e) => {
+                handleUpload(e);
+                setShowUploadModal(false); // close after select
+              }}
+            />
 
-      {/* Cancel */}
-      <button
-        className="cancel-btn"
-        onClick={() => setShowUploadModal(false)}
-      >
-        Cancel
-      </button>
+            {/* Cancel */}
+            <button
+              className="cancel-btn"
+              onClick={() => setShowUploadModal(false)}
+            >
+              Cancel
+            </button>
 
-    </div>
-  </div>
-)}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
