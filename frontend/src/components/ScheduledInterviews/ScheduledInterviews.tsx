@@ -15,10 +15,9 @@ import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 import EventDates from "../EventDates/EventDates";
 import JdPill from "../JdPill/JdPill";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface Candidate {
   id: string;

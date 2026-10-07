@@ -52,14 +52,6 @@ const Jd: React.FC = () => {
 
   const itemsPerPage = 14;
 
-  // Helper function to determine file type
-  const getJDFileType = (originalFile: string) => {
-    if (!originalFile) return "pdf"; // Default to PDF
-    const name = originalFile.toLowerCase();
-    if (name.endsWith(".doc") || name.endsWith(".docx")) return "doc";
-    if (name.endsWith(".pdf")) return "pdf";
-    return "pdf"; // Default to PDF for unknown types
-  };
 
   // const getAuthToken = () => {
   //   return localStorage.getItem('token') || '';
@@ -138,8 +130,8 @@ const Jd: React.FC = () => {
             name: displayName || item.filename, // Fallback to filename if all else fails
             file: item.file_url,
             originalFile: originalFilename, // Store original filename with extension
+            uploadedAt: item.jd_uploaded_at || null,
           };
-          uploadedAt: item.jd_uploaded_at || null,
         });
 
         setJds(formattedJds);
@@ -667,26 +659,6 @@ const Jd: React.FC = () => {
                 />
                 <FileIcon filename={jd.name} displayName={jd.name} />
 
-                {isAdmin() && <FaTrash
-                  className={`delete-icon ${isDeleting === jd.id ? 'deleting' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(jd.id);
-                  }}
-                  style={{
-                    opacity: isDeleting === jd.id ? 0.5 : 1,
-                    cursor: isDeleting === jd.id ? 'not-allowed' : 'pointer'
-                  }}
-                />}
-                <div className="pdf-icon">📄</div>
-
-                <div className="file-icon">
-                  {getJDFileType(jd.originalFile) === "doc" ? (
-                    <div className="doc-icon">W</div>
-                  ) : (
-                    <div className="pdf-strip">PDF</div>
-                  )}
-                </div>
 
               </div>
 

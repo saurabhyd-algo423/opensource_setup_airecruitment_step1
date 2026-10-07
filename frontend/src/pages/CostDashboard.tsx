@@ -39,7 +39,9 @@ interface RangeOption {
   to?: string;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DONUT_COLORS = ["#f2c811", "#f6a623", "#ef6c00", "#d9480f", "#2563eb", "#7c3aed", "#0d9488", "#dc3545", "#0ea5e9", "#84cc16"];

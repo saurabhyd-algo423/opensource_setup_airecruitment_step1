@@ -28,9 +28,8 @@ import Lori from "../../assets/Lori.png"
 import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
 
 
@@ -91,7 +90,6 @@ const SelectedResumes: React.FC = () => {
   const [topN, setTopN] = useState<number | "">("");
   const [topPercent, setTopPercent] = useState<number | "">("");
   const [minScore, setMinScore] = useState<number | "">("");
-  const [isDownloading, setIsDownloading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -380,72 +378,6 @@ const SelectedResumes: React.FC = () => {
     }
   };
 
-  /* FETCH MATCHED RESUMES */
-
-  const handleDownloadAll = async (resumeIds: string[]) => {
-    try {
-      setIsDownloading(true);
-      const token = localStorage.getItem("token");
-
-      const res = await fetch(`${API_BASE_URL}/download-resumes`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(resumeIds),
-      });
-
-      // 🚨 handle session expiry
-      if (res.status === 401) {
-        localStorage.removeItem("token");
-        window.location.href = "/";
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error("Download failed");
-      }
-
-      // 📦 get file
-      const blob = await res.blob();
-
-      // 🔍 detect file type
-      const contentType = res.headers.get("Content-Type");
-
-      let fileName = "resumes";
-      console.log(contentType);
-      if (resumeIds.length === 1) {
-        // single file
-        if (contentType?.includes("pdf")) fileName += ".pdf";
-        else if (contentType?.includes("word")) fileName += ".docx";
-        else fileName += ".pdf";
-      } else {
-        // multiple → zip
-        fileName += ".zip";
-      }
-
-      // 📄 download
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.setAttribute("download", fileName);
-
-      document.body.appendChild(link);
-      link.click();
-
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      setIsDownloading(false);
-      toast.success("Resume Downloaded Successfully.");
-
-    } catch (err) {
-      setIsDownloading(false);
-      toast.error("Error while downloading...");
-      console.error("Download error:", err);
-    }
-  };
 
 
   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1107,20 +1039,6 @@ const SelectedResumes: React.FC = () => {
 
       <PdfModal
         pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
-        isLoading={pdfLoading}
-        onError={() => {
-          setPdfLoading(false);
-        }}
-      />
-
-      <PdfModal
-        pdfUrl={selectedPdf}
-        onClose={() => setSelectedPdf(null)}
-        isLoading={pdfLoading}
-        onError={() => {
-          setPdfLoading(false);
-        }}
         title={selectedPdfTitle}
         onClose={() => {
           setSelectedPdf(null);

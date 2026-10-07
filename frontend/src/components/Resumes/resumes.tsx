@@ -140,41 +140,79 @@ const Resumes: React.FC = () => {
       const token = localStorage.getItem("token");
       setFetchLoading(true);
 
+      const mapItem = (item: any): Resume => ({
+        id: item.id,
+        name:
+          item.metadata?.candidate_name ||
+          item.metadata?.name ||
+          item.filename ||
+          "Unknown",
+        file: item.file_url,
+        jd_id: item.jd_id,
+        originalFile: item.metadata?.source_file || "",
+        resumeUploadedAt: item.resume_uploaded_at || null,
+      });
+
       try {
-        const response = await fetch(
-          `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/
-resumes/by-jd/${filterJd}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        if (!filterJd) {
+          // ── All JDs: fetch every JD in parallel ──
+          if (jds.length === 0) {
+            // JDs haven't loaded yet; wait for the next effect run
+            setFetchLoading(false);
+            return;
           }
-        );
+          const results = await Promise.allSettled(
+            jds.map((jd) =>
+              fetch(`${API_BASE_URL}/resumes/by-jd/${jd.id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+              }).then(async (res) => {
+                if (res.status === 401) {
+                  handleSessionExpired();
+                  throw new Error("Unauthorized");
+                }
+                if (!res.ok) return [];
+                const d = await res.json();
+                return (d.resumes || []).map(mapItem);
+              })
+            )
+          );
+          const merged: Resume[] = [];
+          const seen = new Set<string>();
+          for (const r of results) {
+            if (r.status === "fulfilled") {
+              for (const resume of r.value) {
+                if (!seen.has(resume.id)) {
+                  seen.add(resume.id);
+                  merged.push(resume);
+                }
+              }
+            }
+          }
+          setResumes(merged);
+        } else {
+          // ── Specific JD ──
+          const response = await fetch(
+            `${API_BASE_URL}/resumes/by-jd/${filterJd}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
 
-        const data = await response.json();
+          if (response.status === 401) {
+            handleSessionExpired();
+            throw new Error("Unauthorized");
+          }
 
-        if (response.status === 401) {
-          handleSessionExpired();
-          throw new Error("Unauthorized");
+          if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.detail || "Failed to fetch resumes");
+          }
+
+          const data = await response.json();
+          setResumes((data.resumes || []).map(mapItem));
         }
-
-        if (!response.ok) {
-          throw new Error(data.detail || "Failed to fetch resumes");
-        }
-
-        const formattedResumes: Resume[] = data.resumes.map((item: any) => ({
-          id: item.id,
-          name:
-            item.metadata?.candidate_name ||
-            item.metadata?.name ||
-            item.filename,
-          file: item.file_url,
-          jd_id: item.jd_id,
-          originalFile: item.metadata?.source_file || "",
-        }));
-
-        setResumes(formattedResumes);
-
       } catch (err: any) {
         if (err.message !== "Unauthorized") {
           toast.error(err.message);
@@ -452,7 +490,7 @@ resumes/by-jd/${filterJd}`,
     let filesToUpload = files;
     try {
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/resumes/by-jd/${jdId}`,
+        `${API_BASE_URL}/resumes/by-jd/${jdId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -547,7 +585,6 @@ resumes/by-jd/${filterJd}`,
     try {
       // Correct API (query param jd_id)
       const response = await fetch(
-        `https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/upload-resumes?jd_id=${jdId}`,
         `${API_BASE_URL}/upload-resumes?jd_id=${jdId}`,
         {
           method: "POST",

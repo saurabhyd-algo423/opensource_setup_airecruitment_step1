@@ -11,10 +11,9 @@ import KebabMenu from "../KebabMenu/KebabMenu";
 import PdfModal from "../Modals/Pdfmodal";
 import { downloadJdFile } from "../../utils/download";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
   "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface JD {
   id: string;

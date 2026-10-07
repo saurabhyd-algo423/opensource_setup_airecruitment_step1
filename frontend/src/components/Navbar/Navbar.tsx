@@ -38,6 +38,7 @@ const NAV_TABS: NavTab[] = [
   { label: "SCHEDULED INTERVIEWS", path: "/scheduled-interviews" },
   { label: "EVALUATION", path: "/evaluation" },
   { label: "USER MANAGEMENT", path: "/users", adminOnly: true },
+  { label: "COST DASHBOARD", path: "/cost-dashboard", adminOnly: true },
 ];
 
 const Navbar = () => {
@@ -203,61 +204,6 @@ const Navbar = () => {
               {tab.label}
             </button>
           ))}
-        </div>
-        {/* Nav links */}
-        <div className="nav-links">
-          <button
-            className={
-              location.pathname === "/jds" ||
-                location.pathname === "/selected-resumes"
-                ? "active"
-                : ""
-            }
-            onClick={() => navigate("/jds")}
-          >
-            JOB DESCRIPTIONS
-          </button>
-
-          <button
-            className={location.pathname === "/resumes" ? "active" : ""}
-            onClick={() => navigate("/resumes")}
-          >
-            RESUMES
-          </button>
-
-          <button
-            className={
-              location.pathname === "/scheduled-interviews" ? "active" : ""
-            }
-            onClick={() => navigate("/scheduled-interviews")}
-          >
-            SCHEDULED INTERVIEWS
-          </button>
-
-          <button
-            className={location.pathname === "/evaluation" ? "active" : ""}
-            onClick={() => navigate("/evaluation")}
-          >
-            EVALUATION
-          </button>
-
-          {isAdmin() && (
-            <button
-              className={location.pathname === "/users" ? "active" : ""}
-              onClick={() => navigate("/users")}
-            >
-              USER MANAGEMENT
-            </button>
-          )}
-
-          {isAdmin() && (
-            <button
-              className={location.pathname === "/cost-dashboard" ? "active" : ""}
-              onClick={() => navigate("/cost-dashboard")}
-            >
-              COST DASHBOARD
-            </button>
-          )}
         </div>
 
         {/* Right actions */}
