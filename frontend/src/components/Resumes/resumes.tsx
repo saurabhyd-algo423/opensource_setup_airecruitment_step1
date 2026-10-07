@@ -49,7 +49,6 @@ const Resumes: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [totalFiles, setTotalFiles] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
-
   const [jds, setJds] = useState<JD[]>([]);
   const [filterJd, setFilterJd] = useState<string>("");   // for filtering
   const [uploadJd, setUploadJd] = useState<string>("");
@@ -526,7 +525,6 @@ const Resumes: React.FC = () => {
             })
             .filter((name: string) => name.length > 0) // Filter out empty names
         );
-
         // Check for duplicates by comparing candidate names
         const duplicateFiles = files.filter(file => {
           const uploadedCandidateName = extractCandidateName(file.name);

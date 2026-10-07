@@ -509,6 +509,54 @@ $error-color: #dc2626;
   gap: 12px;
 }
 
+/* ================= DUPLICATE NOTIFICATION POPUP ================= */
+.duplicate-notification-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10000;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.duplicate-notification-popup.show {
+  opacity: 1;
+}
+
+.duplicate-notification-content {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px 30px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 300px;
+  max-width: 500px;
+  transform: scale(0.9);
+  transition: transform 0.3s ease-in-out;
+}
+
+.duplicate-notification-popup.show .duplicate-notification-content {
+  transform: scale(1);
+}
+
+.duplicate-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.duplicate-notification-content p {
+  margin: 0;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
 .upload-modal input,
 .upload-modal select {
   padding: 8px;
