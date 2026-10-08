@@ -413,11 +413,11 @@ const Jd: React.FC = () => {
       throw new Error("No token");
     }
 
-    // Check for duplicates by fetching existing JDs
+    // Check for duplicates using the same backend as the JD page and upload.
     let filesToUpload = files;
     try {
       const response = await fetch(
-        "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io/jds",
+        `${API_BASE_URL}/jds`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -429,77 +429,61 @@ const Jd: React.FC = () => {
         handleSessionExpired();
         throw new Error("Unauthorized");
       }
+      if (!response.ok) {
+        throw new Error(`Could not check existing JDs (${response.status})`);
+      }
 
-      if (response.ok) {
-        const data = await response.json();
-        const existingJDs = data.jds || [];
+      const data = await response.json();
+      const existingJDs = data.jds || [];
 
-        console.log("Existing JDs for duplicate check:", existingJDs);
+      const normalizeJDTitle = (value: string) =>
+        value
+          .replace(/\.[^/.]+$/, "")
+          .replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "")
+          .replace(/[_-]+/g, " ")
+          .replace(/[^\p{L}\p{N}]+/gu, " ")
+          .trim()
+          .toLowerCase();
 
-        // Helper function to extract JD title from filename
-        const extractJDTitle = (filename: string) => {
-          let title = filename.replace(/\.[^/.]+$/, "").toLowerCase().trim();
+      const existingJDTitles = new Set<string>();
+      existingJDs.forEach((jd: any) => {
+        [jd.filename, jd.id, jd.metadata?.title, jd.metadata?.name]
+          .filter((title): title is string => typeof title === "string")
+          .map(normalizeJDTitle)
+          .filter(Boolean)
+          .forEach((title) => existingJDTitles.add(title));
+      });
 
-          // If title contains UUID, remove it for better comparison
-          if (title.includes('_')) {
-            title = title.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '');
-            title = title.replace(/_/g, ' ').trim();
-          }
+      const seenTitles = new Set<string>();
+      const duplicateFiles = files.filter((file) => {
+        const title = normalizeJDTitle(file.name);
+        const duplicate = existingJDTitles.has(title) || seenTitles.has(title);
+        seenTitles.add(title);
+        return duplicate;
+      });
 
-          return title;
-        };
+      if (duplicateFiles.length > 0) {
+        const duplicates = new Set(duplicateFiles);
+        filesToUpload = files.filter((file) => !duplicates.has(file));
 
-        // Build a set of existing JD titles for efficient lookup
-        const existingJDTitles = new Set(
-          existingJDs
-            .map((jd: any) => {
-              // Try to get title from metadata, name, or filename
-              const jdTitle =
-                jd.metadata?.title ||
-                jd.metadata?.name ||
-                jd.filename ||
-                "";
-              const extracted = extractJDTitle(jdTitle);
-              console.log(`Processing existing JD: "${jdTitle}" -> "${extracted}"`);
-              return extracted;
-            })
-            .filter((title: string) => title.length > 0) // Filter out empty titles
+        toast.warning(
+          `Skipped duplicate JD(s): ${duplicateFiles.map((file) => file.name).join(", ")}`,
+          { autoClose: 8000 }
         );
 
-        console.log("Existing JD titles set:", Array.from(existingJDTitles));
-
-        // Check for duplicates by comparing JD titles
-        const duplicateFiles = files.filter(file => {
-          const uploadedJDTitle = extractJDTitle(file.name);
-          console.log(`Checking uploaded file: "${file.name}" -> "${uploadedJDTitle}"`);
-          const isDuplicate = existingJDTitles.has(uploadedJDTitle);
-          console.log(`Is duplicate: ${isDuplicate}`);
-          return isDuplicate;
-        });
-
-        if (duplicateFiles.length > 0) {
-          // Filter out duplicates and continue with non-duplicate files
-          filesToUpload = files.filter(file =>
-            !duplicateFiles.some(dup => dup.name === file.name)
-          );
-
-          toast.warning(
-            `Skipped duplicate JD(s): ${duplicateFiles.map(f => f.name).join(", ")}`
-          );
-
-          // If all files are duplicates, show error and return
-          if (filesToUpload.length === 0) {
-            e.target.value = "";
-            setShowUploadModal(false);
-            return;
-          }
+        if (filesToUpload.length === 0) {
+          e.target.value = "";
+          setShowUploadModal(false);
+          return;
         }
       }
     } catch (err: any) {
-      if (err.message !== "Unauthorized") {
-        console.error("Error checking for duplicates:", err);
-        // Continue with upload even if duplicate check fails
-      }
+      if (err.message === "Unauthorized") return;
+      console.error("Error checking for duplicate JDs:", err);
+      toast.error(err.message || "Could not check for duplicate job descriptions.");
+      e.target.value = "";
+      setShowUploadModal(false);
+      return;
     }
 
     setTotalFiles(filesToUpload.length);

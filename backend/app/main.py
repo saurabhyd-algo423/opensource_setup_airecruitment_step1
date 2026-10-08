@@ -8,7 +8,11 @@ import json
 import asyncio
 import re
 import secrets
+import logging
+import traceback
 from typing import List, Optional, Dict, Any, Tuple
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
@@ -289,6 +293,8 @@ async def process_resume_file(file_bytes: bytes, filename: str, task_id: str, fi
         return {"success": True, "resume_id": document_id, "filename": resume_filename}
     except Exception as e:
         error_msg = str(e)
+        logger.error(f"[process_resume_file] Failed processing {filename}: {error_msg}\n{traceback.format_exc()}")
+        print(f"[process_resume_file] Failed processing {filename}: {error_msg}\n{traceback.format_exc()}", flush=True)
         await task_manager.update_progress(task_id, file_id, ProcessingStage.FAILED, 0, error=error_msg)
         return {"success": False, "error": error_msg}
 
@@ -446,6 +452,9 @@ async def process_jd_file(file_bytes: bytes, filename: str, task_id: str, file_i
         
         return {"success": True, "jd_id": document_id, "filename": jd_filename}
     except Exception as e:
+        error_msg = str(e)
+        logger.error(f"[process_jd_file] Failed processing {filename}: {error_msg}\n{traceback.format_exc()}")
+        print(f"[process_jd_file] Failed processing {filename}: {error_msg}\n{traceback.format_exc()}", flush=True)
         await task_manager.update_progress(task_id, file_id, ProcessingStage.FAILED, 0, error=str(e))
         return {"success": False, "error": str(e)}
 
