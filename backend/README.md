@@ -68,6 +68,19 @@ The API documentation will be available at:
 - http://localhost:8000/docs
 - http://localhost:8000/redoc
 
+## Test Azure OpenAI chat
+
+From the repository root, run:
+
+```bash
+python backend/test_llm.py
+```
+
+The script loads the root `.env`, checks the four `AZURE_OPENAI_CHAT_*` settings,
+sends a short request to the configured deployment, and verifies the response.
+It exits with status 0 on success and 1 on configuration, connection, or response
+failure. It does not print the API key.
+
 ## Run with Docker
 
 ```bash
