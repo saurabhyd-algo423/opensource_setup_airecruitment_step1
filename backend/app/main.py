@@ -281,6 +281,10 @@ async def process_resume_file(file_bytes: bytes, filename: str, task_id: str, fi
         document_id = resume_filename.replace(file_ext, "")
         resume_uploaded_at = blob_service.get_resume_blob_upload_time(resume_filename)
         create_resume(document_id, structured_response, jd_id, resume_uploaded_at)
+        jd_uploaded_at = None
+        if jd_id:
+            jd_doc = get_jd_cosmos(jd_id)
+            jd_uploaded_at = jd_doc.get("jd_uploaded_at") if jd_doc else None
         await task_manager.update_progress(
             task_id,
             file_id,
