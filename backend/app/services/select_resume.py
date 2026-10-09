@@ -42,7 +42,7 @@ ROLE_WEIGHTS = {
     }
 }
 
-LLM_SCORING_MODEL = "gpt-4o-mini"
+LLM_SCORING_MODEL = os.getenv("LLM_SCORING_MODEL", AZURE_OPENAI_CHAT_DEPLOYMENT or "gpt-4o")
 
 
 def get_azure_openai_client():
