@@ -128,6 +128,14 @@ function App() {
       </BrowserRouter>
 
       <ToastContainer position="bottom-right" autoClose={3000} />
+      <ToastContainer
+        containerId="duplicate-notifications"
+        position="top-center"
+        autoClose={5000}
+        hideProgressBar
+        closeButton={false}
+        toastClassName="duplicate-notice-toast"
+      />
     </>
   );
 }

@@ -278,7 +278,10 @@ const Resumes: React.FC = () => {
 
       if (data.stage === "failed" && data.error) {
         if (data.error.toLowerCase().includes("duplicate resume")) {
-          toast.warning(data.error, { autoClose: 8000 });
+          toast.warning(data.error, {
+            autoClose: 5000,
+            containerId: "duplicate-notifications",
+          });
         } else {
           toast.error(data.error);
         }

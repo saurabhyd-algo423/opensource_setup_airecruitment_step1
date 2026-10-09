@@ -467,7 +467,7 @@ const Jd: React.FC = () => {
 
         toast.warning(
           `Skipped duplicate JD(s): ${duplicateFiles.map((file) => file.name).join(", ")}`,
-          { autoClose: 8000 }
+          { autoClose: 5000, containerId: "duplicate-notifications" }
         );
 
         if (filesToUpload.length === 0) {
