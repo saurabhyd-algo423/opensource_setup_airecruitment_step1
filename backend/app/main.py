@@ -10,6 +10,7 @@ import re
 import secrets
 import logging
 import traceback
+import unicodedata
 from typing import List, Optional, Dict, Any, Tuple
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,41 @@ RESUME_EVENT_DATE_FIELDS = (
     "interview_scheduled_at",
     "interview_taken_at",
 )
+
+_resume_upload_locks: Dict[str, asyncio.Lock] = {}
+
+
+def _normalize_candidate_name(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    decomposed = unicodedata.normalize("NFKD", value).casefold()
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return " ".join("".join(char if char.isalnum() else " " for char in without_marks).split())
+
+
+def _candidate_name_from_metadata(metadata: Any) -> str:
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata)
+        except json.JSONDecodeError:
+            return ""
+    if not isinstance(metadata, dict):
+        return ""
+
+    extracted_data = metadata.get("extracted_data")
+    if not isinstance(extracted_data, dict):
+        extracted_data = {}
+    contact = extracted_data.get("contact", metadata.get("contact", {}))
+    if not isinstance(contact, dict):
+        contact = {}
+
+    return (
+        metadata.get("candidate_name")
+        or contact.get("name")
+        or extracted_data.get("candidate_name")
+        or metadata.get("name")
+        or ""
+    )
 
 
 def _resume_event_dates(
@@ -138,9 +174,12 @@ async def startup_event():
     async def periodic_cleanup():
         while True:
             await asyncio.sleep(60)
-            count = cleanup_expired_sessions()
-            if count > 0:
-                print(f"Cleaned up {count} expired sessions")
+            try:
+                count = cleanup_expired_sessions()
+                if count > 0:
+                    print(f"Cleaned up {count} expired sessions")
+            except Exception as e:
+                print(f"Session cleanup error (non-critical): {e}")
     asyncio.create_task(periodic_cleanup())
 
 
@@ -263,36 +302,55 @@ async def process_resume_file(file_bytes: bytes, filename: str, task_id: str, fi
         structured_response = await resume_extractor.extract_structured_data_async(text, filename)
         structured_response["raw_text"] = text
         
-        candidate_name = structured_response.get("candidate_name", "")
-        file_uuid = str(uuid.uuid4())
-        file_ext = os.path.splitext(filename)[1].lower()
-        
-        if candidate_name and candidate_name.strip():
-            safe_name = re.sub(r'[^\w\s-]', '', candidate_name)
-            safe_name = re.sub(r'[-\s]+', '_', safe_name)
-            resume_filename = f"{safe_name}_{file_uuid}{file_ext}"
-        else:
-            resume_filename = f"{file_uuid}{file_ext}"
-        
-        await task_manager.update_progress(task_id, file_id, ProcessingStage.BLOB_UPLOAD, 75)
-        await blob_service.upload_file_to_resume_async(file_bytes, resume_filename)
-        
-        await task_manager.update_progress(task_id, file_id, ProcessingStage.COMPLETED, 100)
-        document_id = resume_filename.replace(file_ext, "")
-        resume_uploaded_at = blob_service.get_resume_blob_upload_time(resume_filename)
-        create_resume(document_id, structured_response, jd_id, resume_uploaded_at)
-        jd_uploaded_at = None
-        if jd_id:
-            jd_doc = get_jd_cosmos(jd_id)
-            jd_uploaded_at = jd_doc.get("jd_uploaded_at") if jd_doc else None
-        await task_manager.update_progress(
-            task_id,
-            file_id,
-            ProcessingStage.COMPLETED,
-            100,
-            resume_id=document_id,
-            jd_uploaded_at=jd_uploaded_at,
+        candidate_name = (
+            structured_response.get("candidate_name")
+            or (structured_response.get("contact") or {}).get("name", "")
         )
+        candidate_name_normalized = _normalize_candidate_name(candidate_name)
+        upload_lock = _resume_upload_locks.setdefault(jd_id or "", asyncio.Lock())
+
+        async with upload_lock:
+            if jd_id and candidate_name_normalized:
+                existing_resumes = get_resumes_by_jd(jd_id)
+                for existing_resume in existing_resumes:
+                    existing_name = _normalize_candidate_name(
+                        _candidate_name_from_metadata(existing_resume.get("metadata"))
+                    )
+                    if existing_name == candidate_name_normalized:
+                        error = f"Duplicate resume: Candidate '{candidate_name}' already exists for this JD"
+                        await task_manager.update_progress(
+                            task_id,
+                            file_id,
+                            ProcessingStage.FAILED,
+                            0,
+                            error=error,
+                        )
+                        return {"success": False, "error": error, "duplicate": True}
+
+            file_uuid = str(uuid.uuid4())
+            file_ext = os.path.splitext(filename)[1].lower()
+            if candidate_name and candidate_name.strip():
+                safe_name = re.sub(r'[^\w\s-]', '', candidate_name)
+                safe_name = re.sub(r'[-\s]+', '_', safe_name)
+                resume_filename = f"{safe_name}_{file_uuid}{file_ext}"
+            else:
+                resume_filename = f"{file_uuid}{file_ext}"
+
+            await task_manager.update_progress(task_id, file_id, ProcessingStage.BLOB_UPLOAD, 75)
+            await blob_service.upload_file_to_resume_async(file_bytes, resume_filename)
+
+            document_id = resume_filename.replace(file_ext, "")
+            resume_uploaded_at = blob_service.get_resume_blob_upload_time(resume_filename)
+            create_resume(document_id, structured_response, jd_id, resume_uploaded_at)
+            await task_manager.update_progress(
+                task_id,
+                file_id,
+                ProcessingStage.COMPLETED,
+                100,
+                resume_id=document_id,
+                jd_id=jd_id,
+                jd_uploaded_at=resume_uploaded_at,
+            )
         
         return {"success": True, "resume_id": document_id, "filename": resume_filename}
     except Exception as e:
@@ -430,6 +488,34 @@ async def process_jd_file(file_bytes: bytes, filename: str, task_id: str, file_i
         structured_response = await jd_extractor.extract_structured_data_async(text, filename)
         
         job_title = structured_response.get("title", "")
+        
+        # Check for duplicate job title
+        if job_title and job_title.strip():
+            existing_jds = list_jds_cosmos()
+            job_title_normalized = job_title.strip().lower()
+            
+            # Check if a JD with the same title already exists
+            for existing_jd in existing_jds:
+                existing_metadata = existing_jd.get("metadata", {})
+                if isinstance(existing_metadata, str):
+                    existing_metadata = json.loads(existing_metadata)
+                existing_job_title = existing_metadata.get("title", "").strip().lower()
+                
+                if existing_job_title == job_title_normalized:
+                    # Duplicate found, skip upload
+                    await task_manager.update_progress(
+                        task_id,
+                        file_id,
+                        ProcessingStage.FAILED,
+                        0,
+                        error=f"Duplicate JD: Job title '{job_title}' already exists"
+                    )
+                    return {
+                        "success": False, 
+                        "error": f"Duplicate JD: Job title '{job_title}' already exists",
+                        "duplicate": True
+                    }
+        
         file_uuid = str(uuid.uuid4())
         file_ext = os.path.splitext(filename)[1].lower()
         

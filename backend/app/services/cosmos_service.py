@@ -125,7 +125,7 @@ def get_user(username: str):
     COSMOS_OPERATION_COUNT += 1
     try:
         return user_container.read_item(item=username, partition_key=username)
-    except:
+    except exceptions.CosmosResourceNotFoundError:
         return None
 
 
@@ -214,7 +214,6 @@ def set_resume_event_date_if_missing(resume_id: str, field: str, value: Optional
             return True
         print(f"Error setting {field} for resume {resume_id}: {str(e)}")
         return False
-
 
 def get_resumes_by_jd(jd_id: str) -> List[Dict[str, Any]]:
     global COSMOS_OPERATION_COUNT

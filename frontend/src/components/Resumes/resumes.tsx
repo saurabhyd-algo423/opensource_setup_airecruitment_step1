@@ -12,8 +12,7 @@ import { isAdmin } from "../../utils/pii";
 import EventDates from "../EventDates/EventDates";
 import FileIcon from "../FileIcon/FileIcon";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 interface Resume {
   id: string;
@@ -120,15 +119,7 @@ const Resumes: React.FC = () => {
       );
 
     if (allDone) {
-      // ⏱ keep progress bar visible for 3 sec
-      const timer = setTimeout(() => {
-        setShowProgressModal(true);
-
-        // optional: refresh page
-
-      }, 5000);
-      setShowProgressModal(false)
-      window.location.reload();
+      const timer = setTimeout(() => setShowProgressModal(false), 500);
       return () => clearTimeout(timer); // cleanup
     }
   }, [progressData]);
@@ -283,6 +274,14 @@ const Resumes: React.FC = () => {
           const newCount = prev + 1;
           return newCount;
         });
+      }
+
+      if (data.stage === "failed" && data.error) {
+        if (data.error.toLowerCase().includes("duplicate resume")) {
+          toast.warning(data.error, { autoClose: 8000 });
+        } else {
+          toast.error(data.error);
+        }
       }
 
       if (data.stage === "completed" && (!filterJd || data.jd_id === filterJd)) {
@@ -485,75 +484,7 @@ const Resumes: React.FC = () => {
       throw new Error("No token");
     }
 
-    // Check for duplicates by fetching existing resumes for the JD
-    let filesToUpload = files;
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/resumes/by-jd/${jdId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (response.status === 401) {
-        handleSessionExpired();
-        throw new Error("Unauthorized");
-      }
-
-      if (response.ok) {
-        const data = await response.json();
-        const existingResumes = data.resumes || [];
-
-        // Helper function to extract candidate name from filename
-        const extractCandidateName = (filename: string) => {
-          return filename.replace(/\.[^/.]+$/, "").toLowerCase().trim();
-        };
-
-        // Build a set of existing candidate names for efficient lookup
-        const existingCandidateNames = new Set(
-          existingResumes
-            .map((resume: any) => {
-              // Try to get candidate name from metadata, source_file, or filename
-              const candidateName =
-                resume.metadata?.candidate_name ||
-                resume.metadata?.source_file ||
-                resume.filename ||
-                "";
-              return extractCandidateName(candidateName);
-            })
-            .filter((name: string) => name.length > 0) // Filter out empty names
-        );
-        // Check for duplicates by comparing candidate names
-        const duplicateFiles = files.filter(file => {
-          const uploadedCandidateName = extractCandidateName(file.name);
-          return existingCandidateNames.has(uploadedCandidateName);
-        });
-
-        if (duplicateFiles.length > 0) {
-          // Filter out duplicates and continue with non-duplicate files
-          filesToUpload = files.filter(file =>
-            !duplicateFiles.some(dup => dup.name === file.name)
-          );
-
-          toast.warning(
-            `Skipped duplicate resume(s): ${duplicateFiles.map(f => f.name).join(", ")}`
-          );
-
-          // If all files are duplicates, show error and return
-          if (filesToUpload.length === 0) {
-            e.target.value = "";
-            return;
-          }
-        }
-      }
-    } catch (err: any) {
-      if (err.message !== "Unauthorized") {
-        console.error("Error checking for duplicates:", err);
-        // Continue with upload even if duplicate check fails
-      }
-    }
+    const filesToUpload = files;
 
     // Validate only PDFs (extra safety)
     // const invalidFiles = files.filter(

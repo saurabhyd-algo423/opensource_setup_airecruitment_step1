@@ -12,8 +12,7 @@ import KebabMenu from "../KebabMenu/KebabMenu";
 import PdfModal from "../Modals/Pdfmodal";
 import { downloadJdFile } from "../../utils/download";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  "https://algo-recruitment-backend.niceflower-8d4e931c.eastus.azurecontainerapps.io";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const WEBSOCKET_URL = import.meta.env.VITE_WEBSOCKET_URL ||
   `${API_BASE_URL.replace(/^http/, "ws")}/ws`;
 
@@ -516,6 +515,13 @@ const Jd: React.FC = () => {
       if (response.status === 401) {
         handleSessionExpired();
         throw new Error("Unauthorized");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || "JD upload failed");
+      }
+      if (typeof data.task_id !== "string" || !data.task_id) {
+        throw new Error("The server did not return an upload task ID");
       }
 
       connectWebSocket(data.task_id);

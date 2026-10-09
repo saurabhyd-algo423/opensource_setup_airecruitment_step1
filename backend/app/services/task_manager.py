@@ -37,7 +37,7 @@ class TaskManager:
     
     async def update_progress(self, task_id: str, file_id: str, stage: ProcessingStage, 
                              progress: int, resume_id: str = None, error: str = None,
-                             jd_uploaded_at: str = None):
+                             jd_uploaded_at: str = None, jd_id: str = None):
         if task_id in self.tasks:
             task = self.tasks[task_id]
             for file in task.files:
@@ -65,6 +65,7 @@ class TaskManager:
                 resume_id,
                 error,
                 jd_uploaded_at,
+                jd_id,
             )
     
     async def register_websocket(self, task_id: str, websocket: WebSocket):
@@ -72,7 +73,7 @@ class TaskManager:
     
     async def send_update(self, task_id: str, file_id: str, stage: ProcessingStage, 
                          progress: int, resume_id: str = None, error: str = None,
-                         jd_uploaded_at: str = None):
+                         jd_uploaded_at: str = None, jd_id: str = None):
         if task_id in self.websockets:
             try:
                 update = ProgressUpdate(
@@ -82,6 +83,7 @@ class TaskManager:
                     stage=stage,
                     progress=progress,
                     resume_id=resume_id,
+                    jd_id=jd_id,
                     jd_uploaded_at=jd_uploaded_at,
                     error=error
                 )

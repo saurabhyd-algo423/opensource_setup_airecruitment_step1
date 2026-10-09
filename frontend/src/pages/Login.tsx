@@ -5,7 +5,7 @@ import logo from "../assets/algologo.png";
 import "./Login.scss";
 import { toast } from "react-toastify";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -17,9 +17,10 @@ const Login = () => {
 
   const handleLogin = async(e: React.FormEvent) => {
     e.preventDefault();
+    const username = email.trim();
 
     // validation
-    if (!email || !password) {
+    if (!username || !password) {
       setError("Please fill all fields");
       return;
     }
@@ -34,13 +35,17 @@ const Login = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username: email, // API expects username
+          username, // API expects username
           password: password,
         }),
       });
 
       if (!response.ok) {
-        throw new Error("Invalid credentials");
+        const errorData = await response.json().catch(() => null);
+        const message = typeof errorData?.detail === "string"
+          ? errorData.detail
+          : `Login failed (${response.status})`;
+        throw new Error(message);
       }
 
       const data = await response.json();
@@ -64,8 +69,8 @@ const Login = () => {
       // redirect
       navigate("/dashboard");
 
-    } catch (err: any) {
-      setError(err.message || "Login failed");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Login failed");
     } finally {
       setLoading(false);
     }
