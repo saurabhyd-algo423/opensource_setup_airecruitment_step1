@@ -13,19 +13,11 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { FaSearch } from "react-icons/fa";
 import InterviewModal from "../Modals/InterviewModal";
 import { toast } from "react-toastify";
-import type { Avatar } from "./AvatarModal";
-import AvatarModal from "./AvatarModal";
 import CandidateCell from "../CandidateCell/CandidateCell";
 import CandidateIdCell from "../CandidateIdCell/CandidateIdCell";
 import EventDates from "../EventDates/EventDates";
 import BulkDownloadMenu from "../BulkDownloadMenu/BulkDownloadMenu";
 import type { BulkCandidate } from "../BulkDownloadMenu/BulkDownloadMenu";
-import Lisa from "../../assets/Lisa.png";
-import Max from "../../assets/max.png";
-import Harry from "../../assets/Harry.png"
-import Jeff from "../../assets/Jeff.png";
-import Lori from "../../assets/Lori.png"
-import Meg from "../../assets/Meg.png"
 import { isAdmin } from "../../utils/pii";
 
 const API_BASE_URL =
@@ -46,7 +38,6 @@ interface Resume {
   experience: number;
   skills: string[];
   interviewLink: string;
-  avatar?: Avatar;
   reportLink: string;
   resumeUploadedAt: string | null;
 
@@ -85,8 +76,6 @@ const SelectedResumes: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedResume] = useState<Resume | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [activeResume, setActiveResume] = useState<Resume | null>(null);
   const [topN, setTopN] = useState<number | "">("");
   const [topPercent, setTopPercent] = useState<number | "">("");
   const [minScore, setMinScore] = useState<number | "">("");
@@ -165,68 +154,6 @@ const SelectedResumes: React.FC = () => {
     return regex.test(url);
   };
 
-
-  const handleAvatarSubmit = async (avatar: Avatar) => {
-    if (!isAdmin()) {
-      toast.error("Only admins can select an avatar.");
-      return;
-    }
-    if (!activeResume) return;
-
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      handleSessionExpired();
-      throw new Error("No token");
-    }
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/set-avatar/${activeResume.id}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            avatar_character: avatar.name, // ✅ IMPORTANT
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.status === 401) {
-        handleSessionExpired();
-        throw new Error("Unauthorized");
-      }
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Failed to set avatar");
-      }
-
-      // ✅ Update UI
-      setResumes((prev) =>
-        prev.map((r) =>
-          r.id === activeResume.id
-            ? { ...r, avatar } // store full avatar object
-            : r
-        )
-      );
-
-      toast.success("Avatar set successfully 🎭");
-
-      // ✅ Close modal
-      setAvatarModalOpen(false);
-      setActiveResume(null);
-
-    } catch (error: any) {
-      if (error.message !== "Unauthorized") {
-        toast.error(error.message);
-      }
-    }
-  };
 
   const handleInterviewSubmit = async ({ link }: { link: string }) => {
     if (!selectedResume) return;
@@ -516,19 +443,6 @@ const SelectedResumes: React.FC = () => {
         }
 
         const formattedResumes: Resume[] = data.matches.map((match: any) => {
-          const avatarCharacter = match.avatar?.avatar_character?.trim();
-
-          // 🔥 Direct mapping using value
-          let avatarImg = Lisa; // default fallback
-
-          if (avatarCharacter === "Max") avatarImg = Max;
-          else if (avatarCharacter === "Lisa") avatarImg = Lisa;
-          else if (avatarCharacter === "Harry") avatarImg = Harry;
-          else if (avatarCharacter === "Jeff") avatarImg = Jeff;
-          else if (avatarCharacter === "Lori") avatarImg = Lori;
-          else if (avatarCharacter === "Meg") avatarImg = Meg;
-
-
           return {
             id: match.resume_id,
 
@@ -550,14 +464,6 @@ const SelectedResumes: React.FC = () => {
             skills: match.candidate_info?.skills ?? [],
 
             interviewLink: match.interview_link ?? "",
-
-            avatar: avatarCharacter
-              ? {
-                id: avatarCharacter,
-                name: avatarCharacter,
-                img: avatarImg,
-              }
-              : undefined,
           };
         });
 
@@ -864,7 +770,6 @@ const SelectedResumes: React.FC = () => {
                 <th>Uploaded On</th>
                 <th>Resume Score</th>
                 <th>Resume</th>
-                {isAdmin() && <th>Select Avatar</th>}
                 {isAdmin() && <th>Schedule Interview</th>}
                 <th>Screening Report</th>
               </tr>
@@ -933,17 +838,6 @@ const SelectedResumes: React.FC = () => {
                   </td>
 
                   {isAdmin() && <td>
-                    <img
-                      src={resume.avatar?.img}
-                      alt="avatar"
-                      className="avatar-passport"
-                      onClick={() => {
-                        setActiveResume(resume);
-                        setAvatarModalOpen(true);
-                      }}
-                    />
-                  </td>}
-                  {isAdmin() && <td>
 
                     <button
                       className="done-btn"
@@ -975,7 +869,7 @@ const SelectedResumes: React.FC = () => {
 
               )) : (
                 <tr>
-                  <td colSpan={isAdmin() ? 9 : 6} style={{ textAlign: "center" }}>
+                  <td colSpan={isAdmin() ? 8 : 6} style={{ textAlign: "center" }}>
                     No candidates found
                   </td>
                 </tr>
@@ -1064,14 +958,6 @@ const SelectedResumes: React.FC = () => {
         }
       />
 
-      <AvatarModal
-        isOpen={avatarModalOpen}
-        onClose={() => {
-          setAvatarModalOpen(false);
-          setActiveResume(null);
-        }}
-        onSubmit={handleAvatarSubmit}
-      />
     </div>
 
   );

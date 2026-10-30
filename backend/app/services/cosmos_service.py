@@ -167,11 +167,6 @@ def create_resume(
         "resume_uploaded_at": resume_uploaded_at,
         "interview_scheduled_at": None,
         "interview_taken_at": None,
-        "avatar": {
-            "avatar_character": "Lisa",
-            "avatar_style": "graceful",
-            "tts_voice": "en-US-JennyMultilingualNeural"
-        }
     }
     resume_container.upsert_item(document)
     return document
@@ -343,7 +338,6 @@ def update_resume_state(resume_id: str, new_state: str, interview_link: str = No
             "metadata": resume.get("metadata"),
             "state": new_state,
             "jd_id": resume.get("jd_id"),
-            "avatar": resume.get("avatar"),
             "resume_uploaded_at": resume.get("resume_uploaded_at"),
             "interview_scheduled_at": (
                 datetime.now(timezone.utc).isoformat()
@@ -371,34 +365,6 @@ def update_resume_state(resume_id: str, new_state: str, interview_link: str = No
         raise
 
 
-def update_resume_avatar(resume_id: str, avatar_character: str, avatar_style: str, tts_voice: str) -> bool:
-    try:
-        resume = get_resume(resume_id)
-        if not resume:
-            return False
-        
-        document = {
-            "id": resume_id,
-            "metadata": resume.get("metadata"),
-            "state": resume.get("state"),
-            "interview_link": resume.get("interview_link"),
-            "jd_id": resume.get("jd_id"),
-            "resume_uploaded_at": resume.get("resume_uploaded_at"),
-            "interview_scheduled_at": resume.get("interview_scheduled_at"),
-            "interview_taken_at": resume.get("interview_taken_at"),
-            "avatar": {
-                "avatar_character": avatar_character,
-                "avatar_style": avatar_style,
-                "tts_voice": tts_voice
-            }
-        }
-        resume_container.upsert_item(document)
-        return True
-    except Exception as e:
-        print(f"Error updating avatar: {str(e)}")
-        return False
-
-
 def delete_from_screening(jd_id: str, resume_id: str):
     try:
         screening = get_screening_results(jd_id)
@@ -412,22 +378,6 @@ def delete_from_screening(jd_id: str, resume_id: str):
             save_screening_results(jd_id, updated_resumes)
     except Exception as e:
         print(f"Error deleting from screening: {str(e)}")
-
-
-def update_screened_resume_avatar(jd_id: str, resume_id: str, avatar_data: Dict[str, Any]):
-    try:
-        screening = get_screening_results(jd_id)
-        if not screening:
-            return
-        
-        screened_resumes = screening.get("screened_resumes", [])
-        for i, resume in enumerate(screened_resumes):
-            if resume.get("resume_id") == resume_id:
-                screened_resumes[i]["avatar"] = avatar_data
-                save_screening_results(jd_id, screened_resumes)
-                break
-    except Exception as e:
-        print(f"Error updating avatar in screening: {str(e)}")
 
 
 def update_resumes_state_bulk(resume_ids: List[str], new_state: str) -> Dict[str, Any]:
@@ -447,7 +397,6 @@ def update_resumes_state_bulk(resume_ids: List[str], new_state: str) -> Dict[str
                 "state": new_state,
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": resume.get("avatar"),
                 "resume_uploaded_at": resume.get("resume_uploaded_at"),
                 "interview_scheduled_at": resume.get("interview_scheduled_at"),
                 "interview_taken_at": resume.get("interview_taken_at"),
@@ -538,14 +487,12 @@ def create_jd(
     jd_id: str,
     metadata: Dict[str, Any],
     recruiter_comments: str = None,
-    avatar: Dict[str, Any] = None,
     jd_uploaded_at: Optional[str] = None,
 ):
     document = {
         "id": jd_id,
         "metadata": json.dumps(metadata) if isinstance(metadata, dict) else metadata,
         "recruiter_comments": recruiter_comments,
-        "avatar": avatar,
         "jd_uploaded_at": jd_uploaded_at,
     }
     jd_container.upsert_item(document)

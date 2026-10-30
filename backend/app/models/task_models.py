@@ -127,8 +127,3 @@ class ScreeningResult(BaseModel):
 
 class ResumeUploadRequest(BaseModel):
     jd_id: str
-
-class AvatarConfig(BaseModel):
-    AVATAR_CHARACTER: str
-    AVATAR_STYLE: str
-    TTS_VOICE: str

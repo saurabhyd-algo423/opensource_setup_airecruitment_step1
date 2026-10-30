@@ -52,16 +52,7 @@ AZURE_SPEECH_REGION = os.getenv("AZURE_SPEECH_REGION", "eastus")
 TEMPERATURE = float(os.getenv("TEMPERATURE", 0.7))
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", 2000))
 
-AVATAR_MAPPING = {
-    "Harry": {"AVATAR_STYLE": "business", "TTS_VOICE": "en-US-JacobNeural"},
-    "Jeff": {"AVATAR_STYLE": "business", "TTS_VOICE": "en-US-LewisMultilingualNeural"},
-    "Lisa": {"AVATAR_STYLE": "casual-sitting", "TTS_VOICE": "en-US-JennyMultilingualNeural"},
-    "Lori": {"AVATAR_STYLE": "graceful", "TTS_VOICE": "en-US-NancyMultilingualNeural"},
-    "Max": {"AVATAR_STYLE": "formal", "TTS_VOICE": "en-US-SamuelMultilingualNeural"},
-    "Meg": {"AVATAR_STYLE": "formal", "TTS_VOICE": "en-US-SerenaMultilingualNeural"}
-}
-
-DEFAULT_AVATAR_CHARACTER = "Lisa"
+DEFAULT_VOICE = "en-US-JennyMultilingualNeural"
 BASE_URL = os.getenv("BASE_URL", "http://localhost:3000")
 INTERVIEW_PATH_PREFIX = os.getenv("INTERVIEW_PATH_PREFIX", "/interview")
 

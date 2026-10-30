@@ -969,7 +969,6 @@ async def select_resumes_for_jd(jd_id: str) -> Dict[str, Any]:
                 "metadata": result.get("metadata", {}),
                 "state": result.get("state"),
                 "interview_link": result.get("interview_link"),
-                "avatar": result.get("avatar"),
                 "jd_id": result.get("jd_id")
             })
         except Exception as e:
@@ -1027,7 +1026,6 @@ async def select_resumes_for_jd(jd_id: str) -> Dict[str, Any]:
                 "screening_report_url": screening_report_url,
                 "state": resume.get("state"),
                 "interview_link": resume.get("interview_link"),
-                "avatar": resume.get("avatar"),
                 "jd_id": resume.get("jd_id")
             })
         except Exception as e:
@@ -1109,7 +1107,6 @@ async def select_resumes_for_jd_with_list(jd_id: str, resumes_to_process: List[D
                 "screening_report_url": screening_report_url,
                 "state": resume.get("state"),
                 "interview_link": resume.get("interview_link"),
-                "avatar": resume.get("avatar"),
                 "jd_id": resume.get("jd_id")
             })
         except Exception as e:

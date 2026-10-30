@@ -21,7 +21,7 @@ from jose import JWTError, jwt
 from services.excel_service import excel_export_service
 from config import MAX_ACTIVE_SESSIONS, SESSION_TIMEOUT_MINUTES
 from auth import create_access_token, verify_token, require_admin, JWT_SECRET_KEY, JWT_ALGORITHM
-from config import AVATAR_MAPPING, DEFAULT_AVATAR_CHARACTER, BASE_URL, INTERVIEW_PATH_PREFIX
+from config import DEFAULT_VOICE, BASE_URL, INTERVIEW_PATH_PREFIX
 from services import blob_service
 from services import select_resume
 from services import openai_service
@@ -29,8 +29,7 @@ from services.cosmos_service import (
     get_user, verify_password, create_user, list_users, delete_user, update_token_version,
     create_resume, get_resume as get_resume_cosmos, delete_resume as delete_resume_cosmos,
     list_resumes as list_resumes_cosmos, delete_all_resumes as delete_all_resumes_cosmos,
-    update_resume_state, update_resume_avatar, delete_from_screening, update_resumes_state_bulk,
-    update_screened_resume_avatar,
+    update_resume_state, delete_from_screening, update_resumes_state_bulk,
     create_jd, get_jd as get_jd_cosmos, delete_jd as delete_jd_cosmos,
     list_jds as list_jds_cosmos, delete_all_jds as delete_all_jds_cosmos,
     get_resumes_by_jd, get_resumes_by_state,
@@ -192,10 +191,6 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
-
-
-class SetAvatarRequest(BaseModel):
-    avatar_character: str
 
 
 class RejectCandidatesRequest(BaseModel):
@@ -535,7 +530,6 @@ async def process_jd_file(file_bytes: bytes, filename: str, task_id: str, file_i
             document_id,
             structured_response,
             recruiter_comments,
-            None,
             jd_uploaded_at=jd_uploaded_at,
         )
         await task_manager.update_progress(task_id, file_id, ProcessingStage.COMPLETED, 100, resume_id=document_id)
@@ -547,31 +541,6 @@ async def process_jd_file(file_bytes: bytes, filename: str, task_id: str, file_i
         print(f"[process_jd_file] Failed processing {filename}: {error_msg}\n{traceback.format_exc()}", flush=True)
         await task_manager.update_progress(task_id, file_id, ProcessingStage.FAILED, 0, error=str(e))
         return {"success": False, "error": str(e)}
-
-
-@app.post("/set-avatar/{resume_id}")
-async def set_avatar(resume_id: str, request: SetAvatarRequest, user=Depends(require_admin)):
-    resume = get_resume_cosmos(resume_id)
-    if not resume:
-        raise HTTPException(status_code=404, detail=f"Resume not found")
-    
-    avatar_character = request.avatar_character
-    if avatar_character not in AVATAR_MAPPING:
-        raise HTTPException(status_code=400, detail=f"Invalid avatar character")
-    
-    avatar_style = AVATAR_MAPPING[avatar_character]["AVATAR_STYLE"]
-    tts_voice = AVATAR_MAPPING[avatar_character]["TTS_VOICE"]
-    avatar_data = {"avatar_character": avatar_character, "avatar_style": avatar_style, "tts_voice": tts_voice}
-    
-    success = update_resume_avatar(resume_id, avatar_character, avatar_style, tts_voice)
-    if not success:
-        raise HTTPException(status_code=500, detail="Failed to update avatar")
-    
-    jd_id = resume.get("jd_id")
-    if jd_id:
-        update_screened_resume_avatar(jd_id, resume_id, avatar_data)
-    
-    return {"resume_id": resume_id, **avatar_data, "message": "Avatar set successfully"}
 
 
 def generate_interview_link(resume_id: str) -> str:
@@ -661,13 +630,13 @@ def get_resume(resume_id: str, user=Depends(verify_token)):
             "state": result.get("state", "unknown"),
             "interview_link": result.get("interview_link"),
             "jd_id": result.get("jd_id"),
-            "avatar": result.get("avatar"),
+            "avatar": {"tts_voice": DEFAULT_VOICE},
             "file_url": file_url,
             "source": "cosmos"
         }
     
     if file_url:
-        return {"id": resume_id, "metadata": {}, "state": "unknown", "interview_link": None, "jd_id": None, "avatar": None, "file_url": file_url, "source": "blob_only", "message": "Resume exists in blob but metadata not found"}
+        return {"id": resume_id, "metadata": {}, "state": "unknown", "interview_link": None, "jd_id": None, "avatar": {"tts_voice": DEFAULT_VOICE}, "file_url": file_url, "source": "blob_only", "message": "Resume exists in blob but metadata not found"}
     
     raise HTTPException(status_code=404, detail="Resume not found")
 
@@ -736,7 +705,7 @@ def get_resumes_by_jd_endpoint(jd_id: str, user=Depends(verify_token)):
             "state": resume.get("state", "unknown"),
             "interview_link": resume.get("interview_link"),
             "jd_id": resume.get("jd_id"),
-            "avatar": resume.get("avatar"),
+            "avatar": {"tts_voice": DEFAULT_VOICE},
             **_resume_event_dates(resume, filename),
             "file_url": file_url,
             "source": "cosmos"
@@ -776,7 +745,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                 "state": resume.get("state"),
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": resume.get("avatar"),
+                "avatar": {"tts_voice": DEFAULT_VOICE},
                 **_resume_event_dates(resume),
                 "file_url": file_url,
                 "match_score": None,
@@ -800,7 +769,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                     "state": "screening",
                     "interview_link": None,
                     "jd_id": screening_data.get("jd_id"),
-                    "avatar": None,
+                    "avatar": {"tts_voice": DEFAULT_VOICE},
                     **_resume_event_dates(None),
                     "file_url": file_url,
                     "match_score": screening_data.get("match_score"),
@@ -902,7 +871,7 @@ def get_scheduled_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                 "job_role": job_role,
                 "jd_name": job_role,
                 "jd_filename": jd_filename,
-                "avatar": resume.get("avatar"),
+                "avatar": {"tts_voice": DEFAULT_VOICE},
                 **_resume_event_dates(resume),
                 "file_url": file_url
             })
@@ -991,7 +960,7 @@ def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                 "job_role": jd_name,
                 "jd_filename": jd_filename,
                 "evaluation": evaluation,
-                "avatar": resume.get("avatar"),
+                "avatar": {"tts_voice": DEFAULT_VOICE},
                 **event_dates,
                 "file_url": file_url
             })
@@ -1244,7 +1213,7 @@ def list_resumes(user=Depends(verify_token)):
                 "state": resume.get("state", "unknown"),
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": resume.get("avatar"),
+                "avatar": {"tts_voice": DEFAULT_VOICE},
                 **_resume_event_dates(resume),
                 "file_url": file_url,
                 "source": "cosmos"
@@ -1262,7 +1231,7 @@ def list_resumes(user=Depends(verify_token)):
                     "state": "unknown",
                     "interview_link": None,
                     "jd_id": None,
-                    "avatar": None,
+                    "avatar": {"tts_voice": DEFAULT_VOICE},
                     **_resume_event_dates(None),
                     "file_url": file_url,
                     "source": "blob_only"
