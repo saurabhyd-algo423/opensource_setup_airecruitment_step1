@@ -21,7 +21,7 @@ from jose import JWTError, jwt
 from services.excel_service import excel_export_service
 from config import MAX_ACTIVE_SESSIONS, SESSION_TIMEOUT_MINUTES
 from auth import create_access_token, verify_token, require_admin, JWT_SECRET_KEY, JWT_ALGORITHM
-from config import DEFAULT_VOICE, BASE_URL, INTERVIEW_PATH_PREFIX
+from config import DEFAULT_AVATAR, BASE_URL, INTERVIEW_PATH_PREFIX
 from services import blob_service
 from services import select_resume
 from services import openai_service
@@ -37,6 +37,7 @@ from services.cosmos_service import (
     set_user_active, update_user_last_active, cleanup_expired_sessions, get_active_users,
     get_evaluation, delete_all_screening_results,
     set_resume_event_date_if_missing,
+    backfill_resume_avatars,
     get_resumes_grouped_by_state_for_jd 
 )
 from services.document_intelligence import extract_text_from_document_async
@@ -99,6 +100,13 @@ def _resume_event_dates(
             dates["resume_uploaded_at"] = uploaded_at
             set_resume_event_date_if_missing(resume["id"], "resume_uploaded_at", uploaded_at)
     return dates
+
+
+def _resume_avatar(avatar: Any = None) -> Dict[str, str]:
+    return {
+        **DEFAULT_AVATAR,
+        **(avatar if isinstance(avatar, dict) else {}),
+    }
 
 
 def _backfill_resume_event_dates() -> None:
@@ -169,6 +177,10 @@ async def startup_event():
     backfill_task = asyncio.create_task(asyncio.to_thread(_backfill_resume_event_dates))
     app.background_tasks.add(backfill_task)
     backfill_task.add_done_callback(app.background_tasks.discard)
+
+    avatar_backfill_task = asyncio.create_task(asyncio.to_thread(backfill_resume_avatars))
+    app.background_tasks.add(avatar_backfill_task)
+    avatar_backfill_task.add_done_callback(app.background_tasks.discard)
 
     async def periodic_cleanup():
         while True:
@@ -630,13 +642,13 @@ def get_resume(resume_id: str, user=Depends(verify_token)):
             "state": result.get("state", "unknown"),
             "interview_link": result.get("interview_link"),
             "jd_id": result.get("jd_id"),
-            "avatar": {"tts_voice": DEFAULT_VOICE},
+            "avatar": _resume_avatar(result.get("avatar")),
             "file_url": file_url,
             "source": "cosmos"
         }
     
     if file_url:
-        return {"id": resume_id, "metadata": {}, "state": "unknown", "interview_link": None, "jd_id": None, "avatar": {"tts_voice": DEFAULT_VOICE}, "file_url": file_url, "source": "blob_only", "message": "Resume exists in blob but metadata not found"}
+        return {"id": resume_id, "metadata": {}, "state": "unknown", "interview_link": None, "jd_id": None, "avatar": _resume_avatar(), "file_url": file_url, "source": "blob_only", "message": "Resume exists in blob but metadata not found"}
     
     raise HTTPException(status_code=404, detail="Resume not found")
 
@@ -705,7 +717,7 @@ def get_resumes_by_jd_endpoint(jd_id: str, user=Depends(verify_token)):
             "state": resume.get("state", "unknown"),
             "interview_link": resume.get("interview_link"),
             "jd_id": resume.get("jd_id"),
-            "avatar": {"tts_voice": DEFAULT_VOICE},
+            "avatar": _resume_avatar(resume.get("avatar")),
             **_resume_event_dates(resume, filename),
             "file_url": file_url,
             "source": "cosmos"
@@ -745,7 +757,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                 "state": resume.get("state"),
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": {"tts_voice": DEFAULT_VOICE},
+                "avatar": _resume_avatar(resume.get("avatar")),
                 **_resume_event_dates(resume),
                 "file_url": file_url,
                 "match_score": None,
@@ -769,7 +781,7 @@ def get_screening_resumes(user=Depends(verify_token)):
                     "state": "screening",
                     "interview_link": None,
                     "jd_id": screening_data.get("jd_id"),
-                    "avatar": {"tts_voice": DEFAULT_VOICE},
+                    "avatar": _resume_avatar(screening_data.get("avatar")),
                     **_resume_event_dates(None),
                     "file_url": file_url,
                     "match_score": screening_data.get("match_score"),
@@ -871,7 +883,7 @@ def get_scheduled_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                 "job_role": job_role,
                 "jd_name": job_role,
                 "jd_filename": jd_filename,
-                "avatar": {"tts_voice": DEFAULT_VOICE},
+                "avatar": _resume_avatar(resume.get("avatar")),
                 **_resume_event_dates(resume),
                 "file_url": file_url
             })
@@ -960,7 +972,7 @@ def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                 "job_role": jd_name,
                 "jd_filename": jd_filename,
                 "evaluation": evaluation,
-                "avatar": {"tts_voice": DEFAULT_VOICE},
+                "avatar": _resume_avatar(resume.get("avatar")),
                 **event_dates,
                 "file_url": file_url
             })
@@ -1213,7 +1225,7 @@ def list_resumes(user=Depends(verify_token)):
                 "state": resume.get("state", "unknown"),
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
-                "avatar": {"tts_voice": DEFAULT_VOICE},
+                "avatar": _resume_avatar(resume.get("avatar")),
                 **_resume_event_dates(resume),
                 "file_url": file_url,
                 "source": "cosmos"
@@ -1231,7 +1243,7 @@ def list_resumes(user=Depends(verify_token)):
                     "state": "unknown",
                     "interview_link": None,
                     "jd_id": None,
-                    "avatar": {"tts_voice": DEFAULT_VOICE},
+                    "avatar": _resume_avatar(),
                     **_resume_event_dates(None),
                     "file_url": file_url,
                     "source": "blob_only"

@@ -8,7 +8,7 @@ from passlib.context import CryptContext
 from typing import Dict, Any, Optional, List
 import json
 from datetime import datetime, timedelta, timezone
-from config import SESSION_TIMEOUT_MINUTES
+from config import DEFAULT_AVATAR, SESSION_TIMEOUT_MINUTES
 
 # Cost tracking metrics
 COSMOS_OPERATION_COUNT = 0
@@ -164,6 +164,7 @@ def create_resume(
         "state": "screening",
         "interview_link": None,
         "jd_id": jd_id,
+        "avatar": dict(DEFAULT_AVATAR),
         "resume_uploaded_at": resume_uploaded_at,
         "interview_scheduled_at": None,
         "interview_taken_at": None,
@@ -338,6 +339,7 @@ def update_resume_state(resume_id: str, new_state: str, interview_link: str = No
             "metadata": resume.get("metadata"),
             "state": new_state,
             "jd_id": resume.get("jd_id"),
+            "avatar": {**DEFAULT_AVATAR, **(resume.get("avatar") if isinstance(resume.get("avatar"), dict) else {})},
             "resume_uploaded_at": resume.get("resume_uploaded_at"),
             "interview_scheduled_at": (
                 datetime.now(timezone.utc).isoformat()
@@ -397,6 +399,7 @@ def update_resumes_state_bulk(resume_ids: List[str], new_state: str) -> Dict[str
                 "state": new_state,
                 "interview_link": resume.get("interview_link"),
                 "jd_id": resume.get("jd_id"),
+                "avatar": {**DEFAULT_AVATAR, **(resume.get("avatar") if isinstance(resume.get("avatar"), dict) else {})},
                 "resume_uploaded_at": resume.get("resume_uploaded_at"),
                 "interview_scheduled_at": resume.get("interview_scheduled_at"),
                 "interview_taken_at": resume.get("interview_taken_at"),
@@ -445,6 +448,34 @@ def list_resumes() -> List[Dict[str, Any]]:
     except Exception as e:
         print(f"Error listing resumes: {str(e)}")
         return []
+
+
+def backfill_resume_avatars() -> int:
+    updated_count = 0
+    for resume in list_resumes():
+        resume_id = resume.get("id")
+        if not resume_id:
+            continue
+
+        stored_avatar = resume.get("avatar")
+        avatar = {
+            **DEFAULT_AVATAR,
+            **(stored_avatar if isinstance(stored_avatar, dict) else {}),
+        }
+        if stored_avatar == avatar:
+            continue
+
+        try:
+            resume_container.patch_item(
+                item=resume_id,
+                partition_key=resume_id,
+                patch_operations=[{"op": "set", "path": "/avatar", "value": avatar}],
+            )
+            updated_count += 1
+        except Exception as e:
+            print(f"Error backfilling avatar for resume {resume_id}: {str(e)}")
+
+    return updated_count
 
 
 def delete_all_resumes() -> int:
