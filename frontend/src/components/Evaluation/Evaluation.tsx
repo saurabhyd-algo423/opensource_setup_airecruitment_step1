@@ -83,7 +83,6 @@ interface Candidate {
   jdId: string;
   jdName: string;
   jdFilename: string;
-  resumeScore: number;
   interviewScore: number;
   resumeUrl: string;
   reportUrl: string;
@@ -115,7 +114,6 @@ const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
   jdName: item.jd_name || item.job_role || item.evaluation?.candidateData?.jobRole || "",
   jdFilename: item.jd_filename || item.jd_name || item.job_role || item.evaluation?.candidateData?.jobRole || "",
 
-  resumeScore: item.evaluation?.technical_average || 0,
   interviewScore: item.evaluation?.overall_score || 0,
 
   resumeUrl: item.file_url || "",
@@ -507,7 +505,6 @@ const Evaluation: React.FC = () => {
               <th>Candidate</th>
               <th>Job Description</th>
               <th>Dates</th>
-              <th>Resume Score</th>
               <th>Interview Score</th>
               <th>Resume</th>
               {/* <th>Interview</th> */}
@@ -518,13 +515,13 @@ const Evaluation: React.FC = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
                   Loading...
                 </td>
               </tr>
             ) : currentResumes.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin() ? 8 : 7} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
                   No completed candidates found
                 </td>
               </tr>
@@ -568,9 +565,6 @@ const Evaluation: React.FC = () => {
                       ]}
                       variant="list"
                     />
-                  </td>
-                  <td>
-                    <strong>{c.resumeScore}%</strong>
                   </td>
                   <td style={{ color: "#2563eb", fontWeight: 600 }}>
                     {c.interviewScore}%
