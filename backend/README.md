@@ -42,9 +42,11 @@ The service is built with FastAPI and provides APIs for:
    - AZURE_STORAGE_CONNECTION_STRING
    - AZURE_RESUME_CONTAINER
    - AZURE_JD_CONTAINER
+   - AZURE_BLOB_EVALUATIONS_CONTAINER (defaults to `algo-evaluations`)
    - COSMOS_URL
    - COSMOS_KEY
    - COSMOS_DB
+   - COSMOS_EVALUATIONS_CONTAINER (defaults to `algo-evaluations`)
    - AZURE_OPENAI_CHAT_ENDPOINT
    - AZURE_OPENAI_CHAT_KEY
    - AZURE_OPENAI_CHAT_DEPLOYMENT
@@ -90,5 +92,6 @@ docker compose up --build
 ## Notes
 
 - The backend expects the frontend to call the API at the configured base URL.
+- Interview evaluation metadata and PDFs use the `algo-evaluations` Cosmos DB and Blob Storage containers by default. Legacy Cosmos `evaluations` and interview-file containers remain readable.
 - Ensure your Azure resources are reachable and credentials are valid before starting the service.
 - For local development, make sure the required environment variables are loaded correctly.

@@ -930,9 +930,13 @@ def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                         interview_taken_at,
                     )
 
-            if evaluation.get("pdf_blob_name"):
-                pdf_blob_name = evaluation.get("pdf_blob_name")
-                evaluation["pdf_blob_url"] = blob_service.generate_interview_sas_url(pdf_blob_name)
+            pdf_blob_name = blob_service.get_evaluation_report_blob_name(
+                evaluation.get("pdf_blob_name"),
+                evaluation.get("pdf_blob_url"),
+            )
+            if pdf_blob_name:
+                evaluation["pdf_blob_name"] = pdf_blob_name
+                evaluation["pdf_blob_url"] = blob_service.generate_evaluation_report_sas_url(pdf_blob_name)
 
             resume_jd_id = resume.get("jd_id")
             jd_name = ""
@@ -1536,63 +1540,18 @@ async def download_evaluation_reports(resume_ids: List[str], type: str | None = 
                 not_found.append(resume_id)
                 continue
 
-            pdf_blob_name = evaluation.get("pdf_blob_name")
-
-            if pdf_blob_name:
-                try:
-                    file_bytes = blob_service.get_file_from_interview_container(pdf_blob_name)
-                    if file_bytes:
-                        display_filename = os.path.basename(pdf_blob_name)
-                        valid_reports.append({
-                            "resume_id": resume_id,
-                            "filename": display_filename,
-                            "bytes": file_bytes
-                        })
-                        print(f"Found evaluation report via pdf_blob_name for {resume_id}: {pdf_blob_name}")
-                        continue
-                except Exception as blob_error:
-                    print(f"Failed to fetch via pdf_blob_name for {resume_id}: {str(blob_error)}")
-
-            pdf_blob_url = evaluation.get("pdf_blob_url")
-            if pdf_blob_url:
-                try:
-                    container_marker = "/interview-files/"
-                    if container_marker in pdf_blob_url:
-                        blob_path = pdf_blob_url.split(container_marker)[1].split("?")[0]
-                        file_bytes = blob_service.get_file_from_interview_container(blob_path)
-                        if file_bytes:
-                            display_filename = os.path.basename(blob_path)
-                            valid_reports.append({
-                                "resume_id": resume_id,
-                                "filename": display_filename,
-                                "bytes": file_bytes
-                            })
-                            print(f"Found evaluation report via pdf_blob_url for {resume_id}: {blob_path}")
-                            continue
-                except Exception as url_error:
-                    print(f"Failed to fetch via pdf_blob_url for {resume_id}: {str(url_error)}")
-
-            try:
-                all_files = blob_service.list_interview_files()
-                matching = [
-                    f for f in all_files
-                    if resume_id in f and f.endswith(".pdf") and "evaluation" in f.lower()
-                ]
-                if matching:
-                    matching.sort(reverse=True)  # most recent first
-                    blob_name = matching[0]
-                    file_bytes = blob_service.get_file_from_interview_container(blob_name)
-                    if file_bytes:
-                        display_filename = os.path.basename(blob_name)
-                        valid_reports.append({
-                            "resume_id": resume_id,
-                            "filename": display_filename,
-                            "bytes": file_bytes
-                        })
-                        print(f"Found evaluation report via scan for {resume_id}: {blob_name}")
-                        continue
-            except Exception as scan_error:
-                print(f"Failed scan fallback for {resume_id}: {str(scan_error)}")
+            pdf_blob_name, file_bytes = blob_service.find_evaluation_report_file(
+                resume_id,
+                evaluation.get("pdf_blob_name"),
+                evaluation.get("pdf_blob_url"),
+            )
+            if file_bytes and pdf_blob_name:
+                valid_reports.append({
+                    "resume_id": resume_id,
+                    "filename": os.path.basename(pdf_blob_name),
+                    "bytes": file_bytes
+                })
+                continue
 
             print(f"No PDF report found in blob for resume {resume_id}")
             not_found.append(resume_id)
@@ -1824,32 +1783,11 @@ async def download_evaluation_bulk(
                 file_bytes = None
 
                 if evaluation:
-                    pdf_blob_name = evaluation.get("pdf_blob_name")
-                    if pdf_blob_name:
-                        try:
-                            file_bytes = blob_service.get_file_from_interview_container(pdf_blob_name)
-                        except Exception:
-                            pass
-                    if not file_bytes:
-                        pdf_blob_url = evaluation.get("pdf_blob_url")
-                        if pdf_blob_url and "/interview-files/" in pdf_blob_url:
-                            blob_path = pdf_blob_url.split("/interview-files/")[1].split("?")[0]
-                            try:
-                                file_bytes = blob_service.get_file_from_interview_container(blob_path)
-                            except Exception:
-                                pass
-                    if not file_bytes:
-                        all_files = blob_service.list_interview_files()
-                        matching = [
-                            f for f in all_files
-                            if resume_id in f and f.endswith(".pdf") and "evaluation" in f.lower()
-                        ]
-                        if matching:
-                            matching.sort(reverse=True)
-                            try:
-                                file_bytes = blob_service.get_file_from_interview_container(matching[0])
-                            except Exception:
-                                pass
+                    _, file_bytes = blob_service.find_evaluation_report_file(
+                        resume_id,
+                        evaluation.get("pdf_blob_name"),
+                        evaluation.get("pdf_blob_url"),
+                    )
 
                 if file_bytes:
                     collected_reports.append({
@@ -1910,38 +1848,11 @@ def download_interview_report(resume_id: str, user=Depends(verify_token)):
     if not evaluation:
         raise HTTPException(status_code=404, detail="No evaluation found for this candidate")
 
-    file_bytes = None
-    pdf_blob_name = evaluation.get("pdf_blob_name")
-
-    if pdf_blob_name:
-        try:
-            file_bytes = blob_service.get_file_from_interview_container(pdf_blob_name)
-        except Exception:
-            pass
-
-    if not file_bytes:
-        pdf_blob_url = evaluation.get("pdf_blob_url")
-        if pdf_blob_url:
-            try:
-                container_marker = "/interview-files/"
-                if container_marker in pdf_blob_url:
-                    blob_path = pdf_blob_url.split(container_marker)[1].split("?")[0]
-                    file_bytes = blob_service.get_file_from_interview_container(blob_path)
-            except Exception:
-                pass
-
-    if not file_bytes:
-        try:
-            all_files = blob_service.list_interview_files()
-            matching = [
-                f for f in all_files
-                if resume_id in f and f.endswith(".pdf") and "evaluation" in f.lower()
-            ]
-            if matching:
-                matching.sort(reverse=True)
-                file_bytes = blob_service.get_file_from_interview_container(matching[0])
-        except Exception:
-            pass
+    _, file_bytes = blob_service.find_evaluation_report_file(
+        resume_id,
+        evaluation.get("pdf_blob_name"),
+        evaluation.get("pdf_blob_url"),
+    )
 
     if not file_bytes:
         raise HTTPException(status_code=404, detail="Interview evaluation report file not found")

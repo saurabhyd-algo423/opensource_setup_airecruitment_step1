@@ -7,7 +7,9 @@ import { isAdmin, getUsername, getUserRole } from "../../utils/pii";
 import UserMenu from "../UserMenu/UserMenu";
 
 // ─── Interview backend URL (where notifications are served from) ───────────────
-const INTERVIEW_API = import.meta.env.VITE_INTERVIEW_API;
+const INTERVIEW_API = (
+  import.meta.env.VITE_NOTIFICATION_API || import.meta.env.VITE_INTERVIEW_API || ""
+).replace(/\/+$/, "");
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface Notification {
@@ -50,8 +52,7 @@ const Navbar = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
-  const lastAlertedNotificationId = useRef<string | null>(null);
-  const hasFetchedOnce = useRef(false);
+  const lastAlertedNotificationKey = useRef<string | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const hasUnread = notifications.some((n) => !n.read);
@@ -76,22 +77,19 @@ const Navbar = () => {
 
         const notificationsFromServer = data.notifications as Notification[];
 
-        if (hasFetchedOnce.current) {
-          const unreadNotifications = notificationsFromServer.filter((n) => !n.read);
-          if (unreadNotifications.length > 0) {
-            const latestUnread = unreadNotifications[0];
-            if (latestUnread.id !== lastAlertedNotificationId.current) {
-              toast.info(
-                `${latestUnread.candidate} completed the interview for ${latestUnread.role}`,
-                { position: "bottom-right", autoClose: 5000, pauseOnHover: true }
-              );
-              lastAlertedNotificationId.current = latestUnread.id;
-            }
+        const latestUnread = notificationsFromServer.find((n) => !n.read);
+        if (latestUnread) {
+          const notificationKey = `${latestUnread.id}:${latestUnread.created_at}`;
+          if (notificationKey !== lastAlertedNotificationKey.current) {
+            toast.info(
+              `${latestUnread.candidate} completed the interview for ${latestUnread.role}`,
+              { position: "bottom-right", autoClose: 5000, pauseOnHover: true }
+            );
+            lastAlertedNotificationKey.current = notificationKey;
           }
         }
 
         setNotifications(notificationsFromServer);
-        hasFetchedOnce.current = true;
       } catch (error) {
         console.warn("Notification fetch error", error);
       }

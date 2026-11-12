@@ -78,7 +78,7 @@ def initialize_cosmos():
         
         evaluations_container = database.create_container_if_not_exists(
             id=COSMOS_EVALUATIONS_CONTAINER,
-            partition_key=PartitionKey(path="/resume_id")
+            partition_key=PartitionKey(path="/id")
         )
         containers['evaluations'] = evaluations_container
         print(f"Evaluations container '{COSMOS_EVALUATIONS_CONTAINER}' initialized")
@@ -600,29 +600,36 @@ def save_evaluation(resume_id: str, evaluation: Dict[str, Any]) -> bool:
 
 
 def get_evaluation(resume_id: str) -> Optional[Dict[str, Any]]:
-    try:
-        item = evaluations_container.read_item(item=resume_id, partition_key=resume_id)
-        return item.get("evaluation")
-    except exceptions.CosmosResourceNotFoundError:
+    containers_to_search = [evaluations_container]
+    if COSMOS_EVALUATIONS_CONTAINER != "evaluations":
+        containers_to_search.append(
+            client.get_database_client(COSMOS_DB).get_container_client("evaluations")
+        )
+
+    for container in containers_to_search:
         try:
-            query = "SELECT * FROM c WHERE c.id = @id OR c.resume_id = @resume_id"
-            params = [
-                {"name": "@id", "value": resume_id},
-                {"name": "@resume_id", "value": resume_id}
-            ]
-            items = list(evaluations_container.query_items(
-                query=query,
-                parameters=params,
-                enable_cross_partition_query=True
-            ))
-            if items:
-                return items[0].get("evaluation")
+            item = container.read_item(item=resume_id, partition_key=resume_id)
+            return item.get("evaluation")
+        except exceptions.CosmosResourceNotFoundError:
+            try:
+                query = "SELECT * FROM c WHERE c.id = @id OR c.resume_id = @resume_id"
+                params = [
+                    {"name": "@id", "value": resume_id},
+                    {"name": "@resume_id", "value": resume_id}
+                ]
+                items = list(container.query_items(
+                    query=query,
+                    parameters=params,
+                    enable_cross_partition_query=True
+                ))
+                if items:
+                    return items[0].get("evaluation")
+            except Exception as e:
+                print(f"Fallback query failed for evaluation {resume_id}: {str(e)}")
         except Exception as e:
-            print(f"Fallback query failed for evaluation {resume_id}: {str(e)}")
-        return None
-    except Exception as e:
-        print(f"Error getting evaluation: {str(e)}")
-        return None
+            print(f"Error getting evaluation: {str(e)}")
+            return None
+    return None
 
 def delete_evaluation(resume_id: str) -> bool:
     try:

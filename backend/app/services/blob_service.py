@@ -1,5 +1,12 @@
 from azure.storage.blob import BlobServiceClient, generate_blob_sas, BlobSasPermissions
-from config import AZURE_STORAGE_CONNECTION_STRING, AZURE_RESUME_CONTAINER, AZURE_JD_CONTAINER, AZURE_INTERVIEW_CONTAINER, AZURE_SCREENING_REPORTS_CONTAINER
+from config import (
+    AZURE_STORAGE_CONNECTION_STRING,
+    AZURE_RESUME_CONTAINER,
+    AZURE_JD_CONTAINER,
+    AZURE_INTERVIEW_CONTAINER,
+    AZURE_BLOB_EVALUATIONS_CONTAINER,
+    AZURE_SCREENING_REPORTS_CONTAINER,
+)
 from datetime import datetime, timedelta
 import asyncio
 import logging
@@ -8,8 +15,10 @@ import zipfile
 import tempfile
 import shutil
 from typing import List, Optional, Tuple
+from urllib.parse import unquote, urlparse
 
 logger = logging.getLogger(__name__)
+LEGACY_INTERVIEW_CONTAINER = "interview-files"
 
 # Cost tracking metrics
 BLOB_OPERATION_COUNT = 0
@@ -132,8 +141,16 @@ def initialize_containers():
         else:
             screening_container = blob_service.create_container(AZURE_SCREENING_REPORTS_CONTAINER)
             print(f"Container {AZURE_SCREENING_REPORTS_CONTAINER} created successfully")
+
+        # Initialize Evaluation Reports Container
+        if AZURE_BLOB_EVALUATIONS_CONTAINER in container_names:
+            evaluation_container = blob_service.get_container_client(AZURE_BLOB_EVALUATIONS_CONTAINER)
+            print(f"Container {AZURE_BLOB_EVALUATIONS_CONTAINER} already exists")
+        else:
+            evaluation_container = blob_service.create_container(AZURE_BLOB_EVALUATIONS_CONTAINER)
+            print(f"Container {AZURE_BLOB_EVALUATIONS_CONTAINER} created successfully")
         
-        return resume_container, jd_container, interview_container, screening_container
+        return resume_container, jd_container, interview_container, screening_container, evaluation_container
         
     except Exception as e:
         print(f"Error initializing containers: {str(e)}")
@@ -141,10 +158,17 @@ def initialize_containers():
         print(f"Resume container name: '{AZURE_RESUME_CONTAINER}'")
         print(f"JD container name: '{AZURE_JD_CONTAINER}'")
         print(f"Interview container name: '{AZURE_INTERVIEW_CONTAINER}'")
+        print(f"Evaluation container name: '{AZURE_BLOB_EVALUATIONS_CONTAINER}'")
         raise
 
 
-resume_container_client, jd_container_client, interview_container_client, screening_container_client = initialize_containers()
+(
+    resume_container_client,
+    jd_container_client,
+    interview_container_client,
+    screening_container_client,
+    evaluation_container_client,
+) = initialize_containers()
 
 
 # =============================================================================
@@ -484,6 +508,135 @@ def list_interview_files():
     except Exception as e:
         print(f"Error listing interview files: {str(e)}")
         return []
+
+
+def get_evaluation_report_blob_name(
+    blob_name: Optional[str] = None,
+    blob_url: Optional[str] = None,
+) -> Optional[str]:
+    if blob_name:
+        return blob_name
+    if not blob_url:
+        return None
+
+    path = unquote(urlparse(blob_url).path).lstrip("/")
+    container_name, separator, name = path.partition("/")
+    if separator and container_name in {
+        AZURE_BLOB_EVALUATIONS_CONTAINER,
+        AZURE_INTERVIEW_CONTAINER,
+        LEGACY_INTERVIEW_CONTAINER,
+    }:
+        return name or None
+    return None
+
+
+def generate_evaluation_report_sas_url(filename: str, expiry_hours: int = 1) -> str:
+    available_containers = [
+        (evaluation_container_client, AZURE_BLOB_EVALUATIONS_CONTAINER),
+        (interview_container_client, AZURE_INTERVIEW_CONTAINER),
+    ]
+    if LEGACY_INTERVIEW_CONTAINER != AZURE_INTERVIEW_CONTAINER:
+        available_containers.append((
+            blob_service.get_container_client(LEGACY_INTERVIEW_CONTAINER),
+            LEGACY_INTERVIEW_CONTAINER,
+        ))
+    container_name = AZURE_BLOB_EVALUATIONS_CONTAINER
+    for candidate_container, candidate_name in available_containers:
+        if candidate_container.get_blob_client(filename).exists():
+            container_name = candidate_name
+            break
+
+    sas_token = generate_blob_sas(
+        account_name=blob_service.account_name,
+        container_name=container_name,
+        blob_name=filename,
+        account_key=blob_service.credential.account_key,
+        permission=BlobSasPermissions(read=True),
+        expiry=datetime.utcnow() + timedelta(hours=expiry_hours)
+    )
+    blob_url = f"https://{blob_service.account_name}.blob.core.windows.net/{container_name}/{filename}"
+    return f"{blob_url}?{sas_token}"
+
+
+def get_file_from_evaluation_report(filename: str) -> bytes:
+    candidates = [evaluation_container_client]
+    if AZURE_INTERVIEW_CONTAINER != AZURE_BLOB_EVALUATIONS_CONTAINER:
+        candidates.append(interview_container_client)
+    if LEGACY_INTERVIEW_CONTAINER not in {
+        AZURE_INTERVIEW_CONTAINER,
+        AZURE_BLOB_EVALUATIONS_CONTAINER,
+    }:
+        candidates.append(blob_service.get_container_client(LEGACY_INTERVIEW_CONTAINER))
+
+    last_not_found = None
+    for container_client in candidates:
+        try:
+            return container_client.get_blob_client(filename).download_blob().readall()
+        except Exception as error:
+            if (
+                getattr(error, "status_code", None) != 404
+                and getattr(error, "error_code", None) != "BlobNotFound"
+            ):
+                raise
+            last_not_found = error
+    if last_not_found:
+        raise last_not_found
+
+    raise FileNotFoundError(f"Evaluation report '{filename}' was not found")
+
+
+def find_evaluation_report_file(
+    resume_id: str,
+    blob_name: Optional[str] = None,
+    blob_url: Optional[str] = None,
+) -> Tuple[Optional[str], Optional[bytes]]:
+    candidate_names = []
+    resolved_name = get_evaluation_report_blob_name(blob_name, blob_url)
+    if resolved_name:
+        candidate_names.append(resolved_name)
+
+    for candidate_name in candidate_names:
+        try:
+            return candidate_name, get_file_from_evaluation_report(candidate_name)
+        except Exception as error:
+            if (
+                getattr(error, "status_code", None) != 404
+                and getattr(error, "error_code", None) != "BlobNotFound"
+            ):
+                raise
+
+    matching_names = [
+        name for name in list_evaluation_report_files()
+        if resume_id in name and name.lower().endswith(".pdf") and "evaluation" in name.lower()
+    ]
+    for candidate_name in sorted(matching_names, reverse=True):
+        try:
+            return candidate_name, get_file_from_evaluation_report(candidate_name)
+        except Exception as error:
+            if (
+                getattr(error, "status_code", None) != 404
+                and getattr(error, "error_code", None) != "BlobNotFound"
+            ):
+                raise
+    return None, None
+
+
+def list_evaluation_report_files() -> List[str]:
+    global BLOB_OPERATION_COUNT
+    BLOB_OPERATION_COUNT += 1
+    files = [
+        blob.name for blob in evaluation_container_client.list_blobs()
+    ]
+    if AZURE_BLOB_EVALUATIONS_CONTAINER != AZURE_INTERVIEW_CONTAINER:
+        files.extend(blob.name for blob in interview_container_client.list_blobs())
+    if LEGACY_INTERVIEW_CONTAINER not in {
+        AZURE_INTERVIEW_CONTAINER,
+        AZURE_BLOB_EVALUATIONS_CONTAINER,
+    }:
+        legacy_container = blob_service.get_container_client(LEGACY_INTERVIEW_CONTAINER)
+        if legacy_container.exists():
+            files.extend(blob.name for blob in legacy_container.list_blobs())
+    return files
 
 
 # =============================================================================
