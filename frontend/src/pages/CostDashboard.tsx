@@ -299,6 +299,15 @@ const CostDashboard: React.FC = () => {
             <span className="scope-value">AI-based_Recruiting_Assistant</span>
           </div>
 
+          <button
+            className="livecost-link-btn"
+            title="Live Foundry / Azure OpenAI spend for the last hour (updates every 30s)"
+            onClick={() => navigate("/live-cost")}
+          >
+            <span className="live-dot" />
+            LIVE COST (1H)
+          </button>
+
           <div className="range-select">
             <button className={`range-btn ${dropdownOpen ? "open" : ""}`} onClick={() => setDropdownOpen(!dropdownOpen)}>
               {selected.rangeLabel || selected.label}

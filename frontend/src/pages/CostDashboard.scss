@@ -351,3 +351,36 @@ $primary-dark: #1e40af;
     transform: rotate(360deg);
   }
 }
+// -- Live Cost (1h) button in toolbar ---------------------
+.livecost-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f8fbff;
+    border-color: #16a34a;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: livecost-dot-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes livecost-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
