@@ -8,6 +8,9 @@ services:
         VITE_INTERVIEW_API: http://localhost:5000
         #VITE_INTERVIEW_API: https://algo-interview-candidate.niceflower-8d4e931c.eastus.azurecontainerapps.io/
         VITE_WEBSOCKET_URL: ws://localhost:8000/ws
+        # Candidate-facing link shown in the "Notify Candidate" email body —
+        # always the public interview URL, independent of local API bases.
+        VITE_INTERVIEW_LINK: https://algo-interview-candidate.niceflower-8d4e931c.eastus.azurecontainerapps.io/
     container_name: ai_recruiter_app_step1
     ports:
       - "8000:8000"

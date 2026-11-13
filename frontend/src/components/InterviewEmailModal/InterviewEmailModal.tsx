@@ -3,7 +3,11 @@ import "./InterviewEmailModal.scss";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-const INTERVIEW_LINK = import.meta.env.VITE_INTERVIEW_API || "";
+// Candidate-facing interview link for the email body. Kept separate from
+// VITE_INTERVIEW_API (which is the internal API base and may be a localhost
+// URL in dev) so the email always carries the public interview URL.
+const INTERVIEW_LINK =
+  import.meta.env.VITE_INTERVIEW_LINK || import.meta.env.VITE_INTERVIEW_API || "";
 
 interface HR {
   name: string;

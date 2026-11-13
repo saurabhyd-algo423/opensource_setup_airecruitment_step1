@@ -8,9 +8,11 @@ COPY frontend/ ./
 ARG VITE_API_BASE_URL=http://localhost:8000
 ARG VITE_INTERVIEW_API=http://localhost:8000
 ARG VITE_WEBSOCKET_URL=ws://localhost:8000/ws
+ARG VITE_INTERVIEW_LINK=https://algo-interview-candidate.niceflower-8d4e931c.eastus.azurecontainerapps.io/
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_INTERVIEW_API=$VITE_INTERVIEW_API
 ENV VITE_WEBSOCKET_URL=$VITE_WEBSOCKET_URL
+ENV VITE_INTERVIEW_LINK=$VITE_INTERVIEW_LINK
 RUN npm run build
 
 FROM python:3.11-slim
