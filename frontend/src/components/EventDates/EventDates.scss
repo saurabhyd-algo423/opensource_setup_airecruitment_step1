@@ -1,0 +1,126 @@
+.event-dates {
+  --event-date-card-size: 12px;
+  --event-date-card-color: #6b7280;
+  --event-date-cell-size: 13px;
+  --event-date-cell-color: #4b5563;
+  --event-date-list-label-size: 12px;
+  --event-date-list-label-color: #6b7280;
+  --event-date-list-label-width: 116px;
+  --event-date-list-value-size: 13px;
+  --event-date-list-value-color: #4b5563;
+  --event-date-time-size: 12px;
+  --event-date-time-color: #9ca3af;
+
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.event-date {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.event-date-label {
+  flex: 0 0 var(--event-date-list-label-width);
+  width: var(--event-date-list-label-width);
+  color: var(--event-date-list-label-color);
+  font-size: var(--event-date-list-label-size);
+  font-weight: 400;
+}
+
+.event-date-value {
+  display: inline-flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--event-date-list-value-color);
+  font-size: var(--event-date-list-value-size);
+  font-weight: 400;
+}
+
+.event-date-time {
+  color: var(--event-date-time-color);
+  font-size: var(--event-date-time-size);
+  font-weight: 400;
+}
+
+.event-dates--card {
+  /* Width constrained by parent .resume-card > .event-dates (120px) */
+  margin: 4px 0 0;
+  align-items: center;
+  color: var(--event-date-card-color);
+  font-size: var(--event-date-card-size);
+  font-weight: 400;
+
+  .event-date {
+    width: 100%;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .event-date-label,
+  .event-date-value {
+    flex: initial;
+    width: auto;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+  }
+
+  .event-date-value {
+    justify-content: center;
+  }
+}
+
+.event-dates--cell {
+  .event-date {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .event-date-value {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+    color: var(--event-date-cell-color);
+    font-size: var(--event-date-cell-size);
+    font-weight: 400;
+  }
+}
+
+.event-dates--list {
+  .event-date-label {
+    flex: 0 0 var(--event-date-list-label-width);
+    width: var(--event-date-list-label-width);
+  }
+}
+
+.event-dates--status {
+  --event-date-list-label-width: 112px;
+  gap: 4px;
+
+  .event-date {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .event-date-label {
+    flex: 0 0 var(--event-date-list-label-width);
+    width: var(--event-date-list-label-width);
+  }
+
+  .event-date-value {
+    flex: 0 0 auto;
+    min-width: max-content;
+    white-space: nowrap;
+  }
+}

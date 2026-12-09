@@ -1,0 +1,386 @@
+$primary: #2563eb;
+$primary-dark: #1e40af;
+
+.cost-dashboard-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 42px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cost-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  font-size: 13px;
+
+  .scope-label {
+    color: #64748b;
+  }
+
+  .scope-value {
+    color: #1e293b;
+    font-weight: 600;
+  }
+}
+
+// ── Date Range Select ────────────────────────────────────
+.range-select {
+  position: relative;
+  display: inline-block;
+}
+
+.range-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f8fbff;
+    border-color: $primary;
+  }
+
+  .range-caret {
+    font-size: 10px;
+    transition: transform 0.2s ease;
+  }
+
+  &.open .range-caret {
+    transform: rotate(180deg);
+  }
+}
+
+.range-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 320px;
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  padding: 12px 0;
+  z-index: 100;
+}
+
+.range-group-title {
+  padding: 6px 16px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #94a3b8;
+  font-weight: 700;
+  border-bottom: 1px solid #f1f5f9;
+  margin: 0 0 6px;
+}
+
+.range-option {
+  width: 100%;
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border-left: 3px solid transparent;
+
+  &:hover {
+    background: #f8fbff;
+    border-left-color: $primary;
+    color: $primary;
+  }
+
+  &.selected {
+    background: #eff6ff;
+    border-left-color: $primary;
+    color: $primary;
+  }
+
+  .range-hint {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+.custom-range-picker {
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    color: #64748b;
+
+    input {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+      color: #1e293b;
+
+      &:focus {
+        border-color: $primary;
+        outline: 3px solid #dbeafe;
+      }
+    }
+  }
+}
+
+.apply-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  background: $primary;
+  color: #fff;
+  width: 100%;
+
+  &:hover {
+    background: $primary-dark;
+  }
+}
+
+// ── Note banner (estimate mode) ──────────────────────────
+.cost-note {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+
+// ── Cards ────────────────────────────────────────────────
+.cost-total-card,
+.cost-trends-card,
+.cost-donut-card {
+  background: #fff;
+  border: 1px solid #dbe5f0;
+  border-radius: 12px;
+  padding: 28px 30px;
+  box-shadow: 0 14px 35px rgba(30, 64, 175, 0.08);
+
+  h2 {
+    margin: 0 0 20px;
+    color: #1e3a8a;
+    font-size: 22px;
+  }
+}
+
+// ── Total cost card ──────────────────────────────────────
+.total-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.total-caption {
+  font-size: 12px;
+  color: #64748b;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.total-value {
+  font-size: 36px;
+  font-weight: 800;
+  color: #1e3a8a;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-range {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+// ── Trend chart ──────────────────────────────────────────
+.trend-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trend-svg {
+  width: 100%;
+  height: 200px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+
+  polyline {
+    filter: drop-shadow(0 1px 2px rgba(37, 99, 235, 0.25));
+  }
+}
+
+// ── Donut layout (chart + legend side by side) ───────────
+.donut-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 40px;
+}
+
+.donut-wrap {
+  flex-shrink: 0;
+  width: 240px;
+  height: 240px;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.legend-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legend-name {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.legend-amount {
+  font-size: 14px;
+  font-weight: 700;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-empty {
+  padding: 24px;
+  color: #64748b;
+  text-align: center;
+}
+
+// ── Loading / error ──────────────────────────────────────
+.cost-loading-container,
+.cost-error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 80px 20px;
+  color: #64748b;
+
+  button {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 22px;
+    background: $primary;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: $primary-dark;
+    }
+  }
+}
+
+.cost-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #dbeafe;
+  border-top-color: $primary;
+  border-radius: 50%;
+  animation: cost-spin 0.9s linear infinite;
+}
+
+@keyframes cost-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+// -- Live Cost (1h) button in toolbar ---------------------
+.livecost-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f8fbff;
+    border-color: #16a34a;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: livecost-dot-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes livecost-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}

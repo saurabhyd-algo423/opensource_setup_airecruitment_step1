@@ -1,0 +1,53 @@
+// Color Variables
+$primary: #2563eb;
+$primary-dark: #1e40af;
+$bg-start: #2563eb;
+$bg-end: #1e3a8a;
+$input-bg: #f1f5f9;
+$back-bg: #e3ebf3;
+$text-dark: #1e3a8a;
+$error-color: #dc2626;
+
+
+
+.dashboard {
+  background: $back-bg;
+  width: 100vw;
+  min-height: 100vh;
+
+
+  .welcome-banner {
+    width: 500px;
+    margin: 20px auto;
+    // background: $bg-end;
+    color: $bg-end;
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 24px;
+  }
+
+  .image-placeholder {
+    display: flex;
+    justify-content: center;
+    margin: 30px 0;
+
+    .dummy-image {
+      width: 450px;
+      height: 270px;
+      object-fit: cover;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      transition: opacity 0.6s ease-in-out;
+    }
+  }
+
+  .features {
+    display: flex;
+    justify-content: space-around;
+    margin: 40px;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+}

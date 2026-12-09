@@ -1,0 +1,575 @@
+$primary: #2563eb;
+$primary-dark: #1e40af;
+$bg-start: #2563eb;
+$bg-end: #1e3a8a;
+$input-bg: #f1f5f9;
+$back-bg: #e3ebf3;
+$text-dark: #1e3a8a;
+$error-color: #dc2626;
+
+/* ================= COMMON DROPDOWN ================= */
+.common-dropdown {
+  position: absolute;
+  top: 45px;
+  min-width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  z-index: 999;
+  padding: 0;
+}
+
+/* DROPDOWN ITEMS */
+.dropdown-item {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: 0.2s;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.dropdown-item:hover {
+  background: #f3f4f6;
+}
+
+.dropdown-item.active {
+  background: #eef2ff;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+/* SEARCH */
+.dropdown-search {
+  padding: 10px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    font-size: 13px;
+    outline: none;
+
+    &:focus {
+      border-color: #2563eb;
+    }
+  }
+}
+
+/* EMPTY STATE */
+.no-jd {
+  padding: 12px;
+  text-align: center;
+  color: #888;
+}
+
+/* ================= PAGE ================= */
+.upload-page {
+  background: $back-bg;
+  width: 100vw;
+  min-height: 100vh;
+  padding-bottom: 40px;
+
+  /* ================= TOP ACTIONS ================= */
+  .top-actions {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px 60px;
+
+    .left-actions {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      z-index: 10;
+
+      .upload-dropdown {
+        @extend .common-dropdown;
+      }
+
+      .filter-btn {
+  background: $primary;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+
+  /* CONTROL SIZE */
+  // width: 180px;        /* fixed width */
+  max-width: 180px;
+  height: 36px;
+
+  /* TEXT HANDLING */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+
+  &:hover {
+    background: $primary-dark;
+  }
+}
+
+    }
+
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      z-index: 10;
+
+      /* WRAPPERS */
+      .upload-wrapper,
+      .filter-wrapper {
+        position: relative;
+      }
+
+      /* APPLY COMMON DROPDOWN */
+      .upload-dropdown {
+        @extend .common-dropdown;
+      }
+
+      /* BUTTONS */
+      /* BUTTONS FIX */
+
+      
+.upload-btn {
+  background: $primary;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+
+  /* CONTROL SIZE */
+  // width: 180px;        /* fixed width */
+  max-width: 180px;
+  height: 36px;
+
+  /* TEXT HANDLING */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+
+  &:hover {
+    background: $primary-dark;
+  }
+}
+
+      /* DELETE BUTTON */
+      .delete-all-btn {
+        background-color: $error-color;
+        color: white;
+        border: none;
+        padding: 8px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.2s ease;
+
+        &:hover {
+          background: rgb(110, 11, 11);
+        }
+      }
+    }
+
+    /* SEARCH BOX */
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: white;
+      padding: 2px 14px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+
+      input {
+        border: none;
+        outline: none;
+        margin-right: 10px;
+        font-size: 14px;
+      }
+    }
+  }
+
+  /* ================= LOADER ================= */
+  .loader-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 60vh;
+  }
+
+  .loader {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #e5e7eb;
+    border-top: 5px solid #2563eb;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 10px;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .no-resumes {
+    margin-top: 40px;
+    font-size: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ================= GRID ================= */
+  .resume-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 40px;
+    padding: 0 60px 50px;
+    transition: 0.3s ease;
+  }
+
+  .fade-out {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .fade-in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ================= CARD ================= */
+  .resume-card {
+    /* One shared column so icon, name and date share a center line */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+    position: relative;
+
+    &:hover {
+      transform: translateY(-6px);
+      z-index: 50;
+    }
+
+    .fi-name {
+      font-weight: 700;
+    }
+
+    .pdf-card {
+      /* block-level flex so it is as wide as its content (120px FileIcon) */
+      margin-top: 30px;
+      width: 120px;
+      border-radius: 14px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      .delete-icon {
+        display: none;
+        position: absolute;
+        top: 15px;
+        right: 25px;
+        cursor: pointer;
+
+        &:hover {
+          color: $error-color;
+        }
+      }
+
+      /* Legacy emoji icon — kept for any pages not yet migrated */
+      .pdf-icon {
+        margin-top: -35px;
+        font-size: 120px;
+      }
+
+      .pdf-strip {
+        position: absolute;
+        bottom: 50px;
+        margin-left: -105%;
+        background: red;
+        color: white;
+        font-weight: bold;
+        padding: 0 30px;
+        font-size: 25px;
+        border-radius: 4px;
+      }
+
+      .doc-icon{
+         position: absolute;
+        bottom: 50px;
+        margin-left: -110%;
+        background: $primary-dark;
+        color: white;
+        font-weight: bold;
+        padding: 10px 15px;
+        font-size: 25px;
+        border-radius: 4px;
+      }
+    }
+
+    .resume-name {
+      margin-top: -20px;
+      width: 130px;
+      padding: 6px 10px;
+      font-size: 14px;
+
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Align EventDates width to the icon so date sits on the same center line */
+    > .event-dates {
+      width: 120px;
+      margin: 0;
+      align-items: center;
+    }
+
+    > .event-dates .event-date {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* Second .pdf-card block — trash-circle positioning (same sizing as above) */
+    .pdf-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      width: 120px;
+      margin-top: 30px;
+    }
+
+    .card-trash-btn {
+      /* hidden until parent card is hovered */
+      display: none;
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      z-index: 10;
+
+      /* white circle */
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      color: #6b7280;
+      font-size: 13px;
+      transition: color 0.15s, box-shadow 0.15s;
+
+      &:hover {
+        color: $error-color;
+        box-shadow: 0 2px 12px rgba(220, 38, 38, 0.25);
+      }
+
+      &.deleting {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    &:hover .card-trash-btn {
+      display: flex;
+    }
+
+    &:hover .delete-icon {
+      display: block;
+    }
+  }
+
+  /* ================= DELETE PROGRESS ================= */
+  .delete-progress-popup {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 25%;
+    background: white;
+    padding: 15px 0;
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    z-index: 1000;
+  }
+
+  .delete-progress-bar {
+    width: 80%;
+    margin: 0 10%;
+    height: 8px;
+    background: #eee;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .delete-progress-fill {
+    height: 100%;
+    background: #ff4d4f;
+  }
+
+  /* ================= PROGRESS ================= */
+  .progress-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 20px;
+    width: 450px;
+    border-radius: 8px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #eee;
+    border-radius: 5px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #2563eb;
+  }
+
+  /* ================= PDF MODAL ================= */
+  .pdf-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+
+  .pdf-modal {
+    width: 85%;
+    max-width: 1000px;
+    height: 85%;
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  .pdf-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  .close-btn {
+    background: $error-color;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+  }
+
+  .upload-modal {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 350px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ================= DUPLICATE NOTIFICATION POPUP ================= */
+.duplicate-notification-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10000;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.duplicate-notification-popup.show {
+  opacity: 1;
+}
+
+.duplicate-notification-content {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px 30px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 300px;
+  max-width: 500px;
+  transform: scale(0.9);
+  transition: transform 0.3s ease-in-out;
+}
+
+.duplicate-notification-popup.show .duplicate-notification-content {
+  transform: scale(1);
+}
+
+.duplicate-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.duplicate-notification-content p {
+  margin: 0;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.upload-modal input,
+.upload-modal select {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.cancel-btn {
+  background: #e5e7eb;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+}

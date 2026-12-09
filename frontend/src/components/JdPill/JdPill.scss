@@ -1,0 +1,33 @@
+.jd-pill {
+  display: -webkit-inline-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+
+  max-width: 170px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #1e40af;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  text-align: center;
+  box-sizing: border-box;
+  cursor: default;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background-color: #dbeafe;
+    border-color: #93c5fd;
+  }
+}
+
+.jd-pill-empty {
+  color: #9ca3af;
+  font-size: 13px;
+}

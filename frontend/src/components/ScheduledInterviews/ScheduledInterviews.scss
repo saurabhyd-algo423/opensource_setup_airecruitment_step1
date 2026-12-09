@@ -1,0 +1,164 @@
+$primary: #2563eb;
+$primary-dark: #1e40af;
+$bg-start: #2563eb;
+$bg-end: #1e3a8a;
+$input-bg: #f1f5f9;
+$back-bg: #e3ebf3;
+$text-dark: #1e3a8a;
+$error-color: #dc2626;
+
+/* PAGE */
+.schedule-page {
+  width: 100vw;
+  min-height: 100vh;
+  background: $back-bg ;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+.schedule-header {
+  width: 95%;
+  margin: 20px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .title {
+    font-size: 20px;
+    font-weight: 600;
+    color: $text-dark;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jd-filter-select {
+  height: 38px;
+  padding: 0 32px 0 12px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  background-color: white;
+  color: $text-dark;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231e3a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+
+  &:focus {
+    border-color: $primary;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+}
+
+/* SEARCH */
+.search-box {
+  position: relative;
+
+  input {
+    width: 260px;
+    padding: 8px 35px 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: white;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+    }
+  }
+
+  svg {
+    position: absolute;
+    right: 10px;
+    top: 9px;
+    color: #666;
+  }
+}
+
+/* TABLE CONTAINER */
+.table-container {
+  width: 95%;
+  margin: 0 auto;
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+
+  overflow-x: auto; //  prevents breaking
+}
+
+/* TABLE */
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* min-width removed – no sideways scroll at 1024 px (S7) */
+
+  th {
+    background: #f3f5f9;
+    padding: 8px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+    white-space: normal;
+  }
+
+  td {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+  }
+
+  tr:hover {
+    background: #f9fbff;
+  }
+}
+
+/* BUTTONS */
+button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+/* CANCEL BUTTON */
+.cancel-btn {
+  background: #ef4444;
+  color: white;
+
+  &:hover {
+    background: #dc2626;
+  }
+}
+.notify-btn {
+  background: #10b981;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+
+  &:hover {
+    background: #059669;
+  }
+}

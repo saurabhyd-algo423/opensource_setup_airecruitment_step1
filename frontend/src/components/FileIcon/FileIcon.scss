@@ -1,0 +1,114 @@
+/* FileIcon — 120×140 fixed body with lavender SVG, structured downward hover box */
+
+/* ── Root wrapper — fixed footprint so nothing shifts ── */
+.fi-root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 120px;
+  flex-shrink: 0;
+}
+
+/* ── Icon body ── */
+.fi-body {
+  position: relative;
+  width: 120px;
+  height: 140px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
+}
+
+.fi-svg {
+  width: 120px;
+  height: 140px;
+  display: block;
+  user-select: none;
+}
+
+/* ── Name slot ── */
+.fi-name-wrap {
+  position: relative;        /* anchor for tooltip */
+  width: 120px;
+  margin-top: 6px;
+  z-index: 2;
+
+  &:hover {
+    z-index: 100;
+  }
+}
+
+.fi-name {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  cursor: default;
+  line-height: 1.4;
+}
+
+/* ── Hover tooltip — opens downward from name line ── */
+.fi-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  width: max-content;
+  min-width: 180px;
+  max-width: 260px;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-align: center;
+  z-index: 1000;
+  pointer-events: auto; /* pointer can move onto box without closing or flickering */
+
+  /* Invisible hover bridge to eliminate gap flicker */
+  &::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 0;
+    right: 0;
+    height: 6px;
+  }
+
+  /* Centered placement (default) */
+  &--center {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* Last column / right-edge screen protection */
+  &--right {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  /* First column / left-edge screen protection */
+  &--left {
+    left: 0;
+    right: auto;
+    transform: none;
+  }
+}
+
+.fi-name-wrap:hover .fi-tooltip {
+  display: block;
+}

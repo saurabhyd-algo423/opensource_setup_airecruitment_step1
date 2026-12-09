@@ -1,0 +1,198 @@
+/* ================= COLOR VARIABLES ================= */
+$primary: #2563eb;        // primary blue color
+$primary-dark: #1e40af;   // darker blue for hover
+$bg-start: #2563eb;       // gradient start (used for buttons)
+$bg-end: #1e3a8a;         // gradient end
+$input-bg: #f1f5f9;       // page background
+$back-bg: #e3ebf3;        // secondary background
+$text-dark: #1e3a8a;      // dark text color
+$error-color: #dc2626;    // error red color
+
+/* ================= PAGE ================= */
+.schedule-page {
+  width: 100vw;
+  min-height: 100vh;
+  background: $input-bg;   // light background
+  box-sizing: border-box;
+  overflow-x: hidden;      // prevent horizontal scroll
+}
+
+/* ================= HEADER ================= */
+
+/* Header layout with left and right alignment */
+.schedule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Left section (title + actions) */
+.left-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* ================= DOWNLOAD BUTTON ================= */
+.download-btn {
+  background: $bg-start;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  margin: 0 10px;
+  animation: fadeIn 0.3s ease;
+  transition: 0.3s ease;
+
+  /* Active state when items are selected */
+  &.active {
+    background: #1976d2;
+    cursor: pointer;
+
+    &:hover {
+      background: #1565c0;
+    }
+  }
+
+  /* Disabled state when no selection */
+  &.disabled {
+    background: #bdbdbd;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+/* Fade-in animation for button */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ================= RIGHT ACTIONS ================= */
+.right-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.jd-filter-select {
+  height: 38px;
+  padding: 0 32px 0 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  background-color: white;
+  color: #1e3a8a;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231e3a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+
+  &:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+}
+
+/* ================= SEARCH BOX ================= */
+.search-box {
+  position: relative;
+}
+
+/* Search input styling */
+.search-box input {
+  padding: 8px 30px 8px 10px; // space for icon
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+/* Search icon positioning */
+.search-box svg {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  color: #666;
+}
+
+/* ================= TABLE CONTAINER ================= */
+.table-container {
+  width: 95%;
+  margin: 0 auto;
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+
+  overflow-x: auto; // enables horizontal scroll if needed
+}
+
+/* ================= TABLE ================= */
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* min-width removed – no sideways scroll at 1024 px (S7) */
+
+  /* Table header */
+  th {
+    background: #f3f5f9;
+    padding: 8px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #ddd;
+    white-space: normal;
+  }
+
+  /* Table cells */
+  td {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+  }
+
+  /* Row hover effect */
+  tr:hover {
+    background: #f9fbff;
+  }
+}
+
+/* ================= BUTTONS ================= */
+button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+/* ================= DONE BUTTON ================= */
+.done-btn {
+  background: green;
+  color: white;
+
+  &:hover {
+     background: rgb(3, 68, 3);
+  }
+}
+
+/* ================= CANCEL BUTTON ================= */
+.cancel-btn {
+  background: #ef4444;
+  color: white;
+
+  &:hover {
+    background: #dc2626;
+  }
+}

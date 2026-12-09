@@ -1,0 +1,72 @@
+$primary: #2563eb;
+$primary-dark: #1e40af;
+
+.user-management-container {
+  display: flex;
+  justify-content: center;
+  padding: 42px 20px 64px;
+}
+
+.user-management-card {
+  width: min(100%, 960px);
+  padding: 34px;
+  background: #fff;
+  border: 1px solid #dbe5f0;
+  border-radius: 12px;
+  box-shadow: 0 14px 35px rgba(30, 64, 175, 0.08);
+
+  h2 { margin: 0; color: #1e3a8a; font-size: 25px; letter-spacing: 0; }
+}
+
+.user-management-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.eyebrow { margin: 0 0 6px; color: $primary; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+.section-description { margin: 6px 0 0; color: #64748b; font-size: 14px; }
+.list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.user-count { color: #64748b; font-size: 13px; white-space: nowrap; strong { color: #1e293b; font-size: 18px; } }
+
+.submit-btn, .cancel-btn, .delete-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.submit-btn { background: $primary; color: #fff; &:hover { background: $primary-dark; } &:disabled { opacity: .6; cursor: not-allowed; } }
+.cancel-btn { background: #e2e8f0; color: #334155; }
+.delete-btn { background: #dc3545; color: #fff; padding: 7px 11px; }
+
+.search-box {
+  width: min(100%, 280px);
+  box-sizing: border-box;
+  margin-bottom: 0;
+  padding: 11px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.table-wrapper { overflow-x: auto; }
+.user-table { width: 100%; border-collapse: collapse; text-align: left; th, td { padding: 15px 12px; border-bottom: 1px solid #e2e8f0; } th { background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; } tbody tr:hover { background: #f8fbff; } td:first-child { display: flex; align-items: center; gap: 10px; } }
+.user-avatar { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #dbeafe; color: $primary-dark; font-size: 12px; font-weight: 700; }
+.role-badge, .status-badge { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
+.role-badge.admin { background: #dbeafe; color: #1d4ed8; }
+.role-badge.viewer { background: #f1f5f9; color: #475569; }
+.status-badge { background: #f8fafc; color: #64748b; .active { background: #dcfce7; color: #15803d; } span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; } }
+.status-badge.active { background: #dcfce7; color: #15803d; }
+.protected-label { color: #94a3b8; font-size: 13px; }
+.empty-state { padding: 32px; color: #64748b; text-align: center; }
+
+.modal-overlay { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .48); }
+.modal-card { max-width: 450px; box-sizing: border-box; .modal-heading { padding-bottom: 8px; } label { display: block; margin: 18px 0; color: #334155; font-size: 14px; font-weight: 500; input:not([type="radio"]) { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; &:focus { border-color: $primary; outline: 3px solid #dbeafe; } } } }
+.role-options { margin: 22px 0; padding: 0; border: 0; legend { margin-bottom: 8px; color: #334155; font-size: 14px; font-weight: 500; } label { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 11px 12px; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; input { accent-color: $primary; } span { display: flex; flex-direction: column; gap: 2px; } small { color: #64748b; font-size: 12px; font-weight: 400; } &.selected { border-color: #93c5fd; background: #eff6ff; } } }
+.modal-actions { display: flex; gap: 10px; .submit-btn { flex: 1; } }
+
+@media (max-width: 600px) { .user-management-card { padding: 22px; } .user-management-header { align-items: stretch; flex-direction: column; } }

@@ -1,0 +1,68 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+/node_modules
+**/node_modules
+.venv
+**/.venv
+__pycache__/
+*.py[cod]
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.env
+.env.*
+*.env
+.env
+
+*.env
+
+html-demo/*
+docs/*
+backend/test_llm.py
+
+
+```gitignore
+# Python virtual environments
+venv/
+**/venv/
+.venv/
+**/.venv/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+*.env
+!.env.example
+```
+
+# Generated Docling output and uploaded resumes
+backend/app/services/resume_batch2/output/
+
+# Test credentials
+backend/app/test_credentials.py
+
+# Resume sample files containing personal information
+frontend/src/assets/resumes/

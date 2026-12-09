@@ -1,0 +1,270 @@
+$primary: #2563eb;
+$green: #16a34a;
+
+.livecost-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 42px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// ── Toolbar ─────────────────────────────────────────────────
+.livecost-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.livecost-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  font-size: 13px;
+
+  .live-label {
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #fff;
+    background: $green;
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  .live-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $green;
+    animation: livecost-pulse 2s ease-in-out infinite;
+  }
+
+  .live-scope {
+    color: #1e293b;
+    font-weight: 600;
+  }
+}
+
+@keyframes livecost-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.livecost-windows {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.window-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $primary;
+    background: #f8fbff;
+  }
+
+  &.selected {
+    background: $primary;
+    border-color: $primary;
+    color: #fff;
+  }
+}
+
+.livecost-refresh {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  .updated-at {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .refresh-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $primary;
+      background: #f8fbff;
+    }
+  }
+}
+
+// ── Cards ───────────────────────────────────────────────────
+.livecost-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+
+  .card-caption {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #64748b;
+  }
+
+  .card-value {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+  }
+
+  .card-sub {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+}
+
+.livecost-card--total {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+  border-color: #bbf7d0;
+
+  .card-value {
+    color: $green;
+  }
+}
+
+.livecost-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.livecost-table-card {
+  overflow-x: auto;
+}
+
+// ── Tables ──────────────────────────────────────────────────
+.livecost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  td.cost-cell {
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  td.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  tbody tr:hover {
+    background: #f8fafc;
+  }
+}
+
+.livecost-empty {
+  color: #94a3b8;
+  font-size: 13px;
+  font-style: italic;
+  padding: 6px 0;
+}
+
+// ── Error state ─────────────────────────────────────────────
+.livecost-error {
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 28px;
+  text-align: center;
+
+  p {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: #b91c1c;
+  }
+
+  .livecost-error-hint {
+    font-weight: 400;
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  button {
+    margin-top: 10px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $primary;
+      background: #f8fbff;
+    }
+  }
+}
+
+// ── Pricing note ────────────────────────────────────────────
+.livecost-note {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.6;
+
+  code {
+    background: #f1f5f9;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    color: #475569;
+  }
+}
