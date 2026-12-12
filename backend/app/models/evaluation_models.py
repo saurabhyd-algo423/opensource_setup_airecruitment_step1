@@ -52,3 +52,12 @@ class CompletedResumeResponse(BaseModel):
     jd_id: Optional[str] = None
     evaluation: Optional[EvaluationReport] = None
     pdf_url: Optional[str] = None
+    rejected_at: Optional[str] = None
+    rejected_stage: Optional[str] = None
+    reject_reason: Optional[str] = None
+    rejected_by: Optional[str] = None
+    final_decision: Optional[str] = None
+    decision_at: Optional[str] = None
+    decision_by: Optional[str] = None
+    reschedule_count: Optional[int] = None
+    interview_cancelled_at: Optional[str] = None
