@@ -30,6 +30,7 @@ from services.cosmos_service import (
     create_resume, get_resume as get_resume_cosmos, delete_resume as delete_resume_cosmos,
     list_resumes as list_resumes_cosmos, delete_all_resumes as delete_all_resumes_cosmos,
     update_resume_state, delete_from_screening, update_resumes_state_bulk,
+    reject_resume, undo_reject_resume,
     create_jd, get_jd as get_jd_cosmos, delete_jd as delete_jd_cosmos,
     list_jds as list_jds_cosmos, delete_all_jds as delete_all_jds_cosmos,
     get_resumes_by_jd, get_resumes_by_state,
@@ -207,6 +208,11 @@ class LoginRequest(BaseModel):
 
 class RejectCandidatesRequest(BaseModel):
     resume_ids: List[str]
+
+
+class RejectResumesRequest(BaseModel):
+    resume_ids: List[str]
+    reason: Optional[str] = None
 
 
 class InterviewResponse(BaseModel):
@@ -616,6 +622,38 @@ async def reject_candidates(request: RejectCandidatesRequest, user=Depends(requi
         "failed_count": result["failed_count"],
         "failed_ids": result["failed_ids"]
     }
+
+
+@app.post("/resumes/reject")
+async def reject_resumes(request: RejectResumesRequest, user=Depends(require_admin)):
+    if not request.resume_ids:
+        raise HTTPException(status_code=400, detail="No resume IDs provided")
+
+    reason = request.reason.strip() if isinstance(request.reason, str) else ""
+    if len(reason) > 100:
+        raise HTTPException(status_code=400, detail="Reason must be 100 characters or less")
+
+    rejected_by = user.get("username")
+    rejected = 0
+    skipped = 0
+    for resume_id in request.resume_ids:
+        if reject_resume(resume_id, reason or None, rejected_by):
+            rejected += 1
+        else:
+            skipped += 1
+
+    return {"rejected": rejected, "skipped": skipped}
+
+
+@app.post("/resume/{resume_id}/undo-reject")
+async def undo_reject(resume_id: str, user=Depends(require_admin)):
+    result = undo_reject_resume(resume_id)
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if result == "not_rejected":
+        raise HTTPException(status_code=409, detail="Resume is not rejected")
+
+    return {"resume_id": resume_id, "message": "Reject undone"}
 
 
 @app.get("/task/{task_id}")

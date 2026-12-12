@@ -173,7 +173,7 @@ def create_resume(
     return document
 
 
-def get_resume(resume_id: str) -> Optional[Dict[str, Any]]:
+def get_resume(resume_id: str, raise_on_error: bool = False) -> Optional[Dict[str, Any]]:
     global COSMOS_OPERATION_COUNT
     COSMOS_OPERATION_COUNT += 1
     try:
@@ -185,6 +185,8 @@ def get_resume(resume_id: str) -> Optional[Dict[str, Any]]:
         return None
     except Exception as e:
         print(f"Error getting resume {resume_id}: {str(e)}")
+        if raise_on_error:
+            raise
         return None
 
 
@@ -414,6 +416,74 @@ def update_resumes_state_bulk(resume_ids: List[str], new_state: str) -> Dict[str
         "failed_count": len(failed_ids),
         "failed_ids": failed_ids
     }
+
+
+REJECT_STAGE_BY_PIPELINE = {
+    "review": "screening",
+    "scheduled": "scheduled",
+    "interviewed": "completed",
+    "hired": "completed",
+}
+
+
+def reject_resume(resume_id: str, reason: Optional[str], rejected_by: Optional[str]) -> bool:
+    from services.pipeline_stage import get_pipeline_stage
+
+    resume = get_resume(resume_id, raise_on_error=True)
+    if not resume:
+        return False
+
+    stage = get_pipeline_stage(resume)
+    if stage == "rejected":
+        return False
+
+    patch_operations = [
+        {"op": "set", "path": "/rejected_at", "value": datetime.now(timezone.utc).isoformat()},
+        {"op": "set", "path": "/rejected_stage", "value": REJECT_STAGE_BY_PIPELINE.get(stage, "screening")},
+        {"op": "set", "path": "/reject_reason", "value": reason},
+        {"op": "set", "path": "/rejected_by", "value": rejected_by},
+    ]
+    if stage == "hired":
+        patch_operations.extend([
+            {"op": "set", "path": "/final_decision", "value": None},
+            {"op": "set", "path": "/decision_at", "value": None},
+            {"op": "set", "path": "/decision_by", "value": None},
+        ])
+
+    try:
+        resume_container.patch_item(
+            item=resume_id,
+            partition_key=resume_id,
+            patch_operations=patch_operations,
+        )
+        return True
+    except Exception as e:
+        print(f"Error rejecting resume {resume_id}: {str(e)}")
+        raise
+
+
+def undo_reject_resume(resume_id: str) -> str:
+    resume = get_resume(resume_id, raise_on_error=True)
+    if not resume:
+        return "not_found"
+    if not resume.get("rejected_at"):
+        return "not_rejected"
+
+    try:
+        resume_container.patch_item(
+            item=resume_id,
+            partition_key=resume_id,
+            patch_operations=[
+                {"op": "set", "path": "/rejected_at", "value": None},
+                {"op": "set", "path": "/rejected_stage", "value": None},
+                {"op": "set", "path": "/reject_reason", "value": None},
+                {"op": "set", "path": "/rejected_by", "value": None},
+            ],
+        )
+        return "ok"
+    except Exception as e:
+        print(f"Error undoing reject for resume {resume_id}: {str(e)}")
+        raise
 
 
 def delete_resume(resume_id: str):
