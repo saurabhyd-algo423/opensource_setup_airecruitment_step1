@@ -319,6 +319,32 @@ def get_resumes_by_state(state: str) -> List[Dict[str, Any]]:
         print(f"Error getting resumes by state {state}: {str(e)}")
         return []
 
+def get_resumes_for_evaluation() -> List[Dict[str, Any]]:
+    try:
+        query = (
+            "SELECT * FROM c WHERE "
+            "(c.state = @state AND "
+            "(NOT IS_DEFINED(c.rejected_at) OR IS_NULL(c.rejected_at))) "
+            "OR c.rejected_stage = @rejected_stage"
+        )
+        parameters = [
+            {"name": "@state", "value": "completed"},
+            {"name": "@rejected_stage", "value": "completed"},
+        ]
+        items = list(resume_container.query_items(
+            query=query,
+            parameters=parameters,
+            enable_cross_partition_query=True
+        ))
+        for item in items:
+            if isinstance(item.get("metadata"), str):
+                item["metadata"] = json.loads(item["metadata"])
+        return items
+    except Exception as e:
+        print(f"Error getting evaluation list resumes: {str(e)}")
+        return []
+
+
 def get_hiring_recommendation(overall_score: float) -> str:
     if overall_score >= 81:
         return "Strongly Recommended"
@@ -483,6 +509,54 @@ def undo_reject_resume(resume_id: str) -> str:
         return "ok"
     except Exception as e:
         print(f"Error undoing reject for resume {resume_id}: {str(e)}")
+        raise
+
+
+def hire_resume(resume_id: str, decision_by: Optional[str]) -> str:
+    resume = get_resume(resume_id, raise_on_error=True)
+    if not resume:
+        return "not_found"
+    if resume.get("rejected_at") or resume.get("state") == "rejected":
+        return "rejected"
+    if resume.get("state") != "completed":
+        return "not_completed"
+    if not get_evaluation(resume_id):
+        return "no_evaluation"
+
+    try:
+        resume_container.patch_item(
+            item=resume_id,
+            partition_key=resume_id,
+            patch_operations=[
+                {"op": "set", "path": "/final_decision", "value": "hired"},
+                {"op": "set", "path": "/decision_at", "value": datetime.now(timezone.utc).isoformat()},
+                {"op": "set", "path": "/decision_by", "value": decision_by},
+            ],
+        )
+        return "ok"
+    except Exception as e:
+        print(f"Error hiring resume {resume_id}: {str(e)}")
+        raise
+
+
+def undo_hire_resume(resume_id: str) -> str:
+    resume = get_resume(resume_id, raise_on_error=True)
+    if not resume:
+        return "not_found"
+
+    try:
+        resume_container.patch_item(
+            item=resume_id,
+            partition_key=resume_id,
+            patch_operations=[
+                {"op": "set", "path": "/final_decision", "value": None},
+                {"op": "set", "path": "/decision_at", "value": None},
+                {"op": "set", "path": "/decision_by", "value": None},
+            ],
+        )
+        return "ok"
+    except Exception as e:
+        print(f"Error undoing hire for resume {resume_id}: {str(e)}")
         raise
 
 

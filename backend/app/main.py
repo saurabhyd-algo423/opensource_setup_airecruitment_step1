@@ -30,7 +30,8 @@ from services.cosmos_service import (
     create_resume, get_resume as get_resume_cosmos, delete_resume as delete_resume_cosmos,
     list_resumes as list_resumes_cosmos, delete_all_resumes as delete_all_resumes_cosmos,
     update_resume_state, delete_from_screening, update_resumes_state_bulk,
-    reject_resume, undo_reject_resume,
+    reject_resume, undo_reject_resume, hire_resume, undo_hire_resume,
+    get_resumes_for_evaluation,
     create_jd, get_jd as get_jd_cosmos, delete_jd as delete_jd_cosmos,
     list_jds as list_jds_cosmos, delete_all_jds as delete_all_jds_cosmos,
     get_resumes_by_jd, get_resumes_by_state,
@@ -656,6 +657,30 @@ async def undo_reject(resume_id: str, user=Depends(require_admin)):
     return {"resume_id": resume_id, "message": "Reject undone"}
 
 
+@app.post("/resume/{resume_id}/hire")
+async def hire_candidate(resume_id: str, user=Depends(require_admin)):
+    result = hire_resume(resume_id, user.get("username"))
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if result == "rejected":
+        raise HTTPException(status_code=409, detail="Candidate is rejected")
+    if result == "not_completed":
+        raise HTTPException(status_code=409, detail="Interview is not completed")
+    if result == "no_evaluation":
+        raise HTTPException(status_code=409, detail="Evaluation not found")
+
+    return {"resume_id": resume_id, "final_decision": "hired", "message": "Candidate hired"}
+
+
+@app.post("/resume/{resume_id}/undo-hire")
+async def undo_hire(resume_id: str, user=Depends(require_admin)):
+    result = undo_hire_resume(resume_id)
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="Resume not found")
+
+    return {"resume_id": resume_id, "message": "Hire decision undone"}
+
+
 @app.get("/task/{task_id}")
 async def get_task_status(task_id: str, user=Depends(verify_token)):
     task = task_manager.get_task_status(task_id)
@@ -934,11 +959,13 @@ def get_scheduled_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
 @app.get("/resumes/completed")
 def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token)):
     try:
-        completed_resumes = get_resumes_by_state("completed")
+        completed_resumes = get_resumes_for_evaluation()
         result = []
         jd_title_cache = {}
         jd_file_cache = {}
         for resume in completed_resumes:
+            if resume.get("rejected_at") and resume.get("rejected_stage") != "completed":
+                continue
             if jd_id and resume.get("jd_id") != jd_id:
                 continue
             try:
@@ -1016,6 +1043,11 @@ def get_completed_resumes(jd_id: Optional[str] = None, user=Depends(verify_token
                 "evaluation": evaluation,
                 "avatar": _resume_avatar(resume.get("avatar")),
                 **event_dates,
+                "rejected_at": resume.get("rejected_at"),
+                "rejected_stage": resume.get("rejected_stage"),
+                "reject_reason": resume.get("reject_reason"),
+                "final_decision": resume.get("final_decision"),
+                "decision_at": resume.get("decision_at"),
                 "file_url": file_url
             })
         return {"resumes": result, "total": len(result)}
