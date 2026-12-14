@@ -41,6 +41,7 @@ const NAV_TABS: NavTab[] = [
   { label: "EVALUATION", path: "/evaluation" },
   { label: "USER MANAGEMENT", path: "/users", adminOnly: true },
   { label: "COST DASHBOARD", path: "/cost-dashboard", adminOnly: true },
+  { label: "INTERVIEW COST", path: "/interview-cost", adminOnly: true },
 ];
 
 const Navbar = () => {

@@ -16,6 +16,7 @@ import JdStatus from "./components/StatusDashboard/JdStatus";
 import UserManagement from "./pages/UserManagement";
 import CostDashboard from "./pages/CostDashboard";
 import LiveCost from "./pages/LiveCost";
+import InterviewCost from "./pages/InterviewCost";
 
 function App() {
   return (
@@ -56,6 +57,15 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["admin"]}>
                 <LiveCost />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/interview-cost"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <InterviewCost />
               </ProtectedRoute>
             }
           />

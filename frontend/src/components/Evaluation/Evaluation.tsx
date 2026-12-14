@@ -137,6 +137,35 @@ const mapApiToCandidate = (item: ApiCandidate): Candidate => ({
   },
 });
 
+/* ================= INTERVIEW COST (admin only) ================= */
+
+interface InterviewCostCell {
+  total: number | null;
+  sessions: number;
+}
+
+const inrFormat = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+// Step 2 returns an object keyed by resume id:
+// { [resume_id]: { interview_cost_inr, sessions, data_size_mb, status: "final" | "not_tracked" } }
+// or { enabled: false, message } when cost tracking is off (no entry is an object, so nothing is parsed).
+const parseInterviewCosts = (data: any): Record<string, InterviewCostCell> => {
+  const out: Record<string, InterviewCostCell> = {};
+  if (!data || typeof data !== "object" || data.enabled === false) return out;
+  Object.entries(data).forEach(([id, r]: [string, any]) => {
+    if (!id || !r || typeof r !== "object") return;
+    const total =
+      r.status === "not_tracked" || typeof r.interview_cost_inr !== "number" ? null : r.interview_cost_inr;
+    out[id] = { total, sessions: Number(r.sessions) || 0 };
+  });
+  return out;
+};
+
 /* ================= COMPONENT ================= */
 
 const Evaluation: React.FC = () => {
@@ -292,6 +321,39 @@ const Evaluation: React.FC = () => {
 
     fetchCompletedCandidates();
   }, [navigate]);
+
+  // Admin only: fetch interview cost after the table has loaded (never blocks it; failures show "—").
+  const [interviewCosts, setInterviewCosts] = useState<Record<string, InterviewCostCell>>({});
+  useEffect(() => {
+    if (!isAdmin() || candidates.length === 0) return;
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    let cancelled = false;
+    const ids = candidates.map((c) => c.id);
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+
+    chunks.forEach(async (chunk) => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/interview-cost/by-resumes`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ resume_ids: chunk }),
+        });
+        if (!res.ok) return;
+        const parsed = parseInterviewCosts(await res.json());
+        if (!cancelled) setInterviewCosts((prev) => ({ ...prev, ...parsed }));
+      } catch {
+        /* silent: cells stay "—" */
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [candidates, API_BASE_URL]);
 
 
   const handleRowsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -509,19 +571,20 @@ const Evaluation: React.FC = () => {
               <th>Resume</th>
               {/* <th>Interview</th> */}
               <th>Interview Report</th>
+              {isAdmin() && <th>Interview cost</th>}
             </tr>
           </thead>
 
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 6} style={{ textAlign: "center" }}>
                   Loading...
                 </td>
               </tr>
             ) : currentResumes.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin() ? 7 : 6} style={{ textAlign: "center" }}>
+                <td colSpan={isAdmin() ? 8 : 6} style={{ textAlign: "center" }}>
                   No completed candidates found
                 </td>
               </tr>
@@ -609,6 +672,19 @@ const Evaluation: React.FC = () => {
                       downloadAriaLabel={`Download interview report for ${c.name}`}
                     />
                   </td>
+
+                  {isAdmin() && (
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {interviewCosts[c.id]?.total != null
+                        ? inrFormat.format(interviewCosts[c.id].total as number)
+                        : "—"}
+                      {(interviewCosts[c.id]?.sessions ?? 0) > 1 && (
+                        <span style={{ marginLeft: 4, fontSize: 11, color: "#64748b" }}>
+                          ({interviewCosts[c.id].sessions} sessions)
+                        </span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))
             )}
