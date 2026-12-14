@@ -68,3 +68,7 @@ AZURE_RESOURCE_GROUP = (os.getenv("AZURE_RESOURCE_GROUP") or "").strip()
 AZURE_TENANT_ID = (os.getenv("AZURE_TENANT_ID") or "").strip()
 AZURE_CLIENT_ID = (os.getenv("AZURE_CLIENT_ID") or "").strip()
 AZURE_CLIENT_SECRET = (os.getenv("AZURE_CLIENT_SECRET") or "").strip()
+
+# Step 2 interview app cost API (server-to-server, admin-only proxy)
+STEP2_API_BASE_URL = (os.getenv("STEP2_API_BASE_URL") or "").strip().rstrip("/")
+COST_API_KEY = (os.getenv("COST_API_KEY") or "").strip()

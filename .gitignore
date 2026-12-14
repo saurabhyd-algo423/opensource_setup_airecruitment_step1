@@ -36,3 +36,4 @@ dist-ssr
 
 html-demo/*
 backend/test_llm.py
+backend/.env

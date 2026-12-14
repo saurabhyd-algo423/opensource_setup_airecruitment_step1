@@ -2087,4 +2087,8 @@ def get_costs(
     }
 
 
+# Admin-only proxy to the Step 2 interview cost API (must be before SPA catch-all)
+from interview_cost import router as interview_cost_router
+app.include_router(interview_cost_router)
+
 setup_spa_serving(app)
