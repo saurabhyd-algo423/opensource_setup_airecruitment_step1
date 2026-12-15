@@ -135,7 +135,7 @@ const JdStatus: React.FC = () => {
 
   /* ---------------- FILTER + PAGINATION ---------------- */
   const filterJds = jds.filter((jd) =>
-    jd.name.toLowerCase().includes(search.toLowerCase())
+    (jd.name || "").toLowerCase().includes(search.toLowerCase())
   );
 
   const totalPages = Math.ceil(filterJds.length / itemsPerPage);

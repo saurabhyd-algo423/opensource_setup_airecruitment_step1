@@ -126,7 +126,7 @@ const Jd: React.FC = () => {
 
           return {
             id: item.id,
-            name: displayName || item.filename, // Fallback to filename if all else fails
+            name: displayName || item.filename || item.id || "", // Fallback to filename, then id, if all else fails
             file: item.file_url,
             originalFile: originalFilename, // Store original filename with extension
             uploadedAt: item.jd_uploaded_at || null,
@@ -314,7 +314,7 @@ const Jd: React.FC = () => {
 
   /* ---------------- FILTER + PAGINATION ---------------- */
   const filterJds = jds.filter((jd) =>
-    jd.name.toLowerCase().includes(search.toLowerCase())
+    (jd.name ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
   const totalPages = Math.ceil(filterJds.length / itemsPerPage);

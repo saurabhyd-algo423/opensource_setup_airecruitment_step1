@@ -122,7 +122,7 @@ const UserManagement = () => {
   };
 
   const filteredUsers = users.filter((user) =>
-    user.username.toLowerCase().includes(search.toLowerCase())
+    (user.username || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -149,8 +149,8 @@ const UserManagement = () => {
               <table className="user-table">
                 <thead><tr><th>Username</th><th>Access level</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>{filteredUsers.map((user) => <tr key={user.id}>
-                  <td><span className="user-avatar">{user.username.charAt(0).toUpperCase()}</span><strong>{user.username}</strong></td>
-                  <td><span className={`role-badge ${user.role.toLowerCase()}`}>{user.role === "admin" ? "Administrator" : "Viewer"}</span></td>
+                  <td><span className="user-avatar">{(user.username || "?").charAt(0).toUpperCase()}</span><strong>{user.username}</strong></td>
+                  <td><span className={`role-badge ${(user.role || "").toLowerCase()}`}>{user.role === "admin" ? "Administrator" : "Viewer"}</span></td>
                   <td><span className={`status-badge ${user.is_active ? "active" : "inactive"}`}><span />{user.is_active ? "Active" : "Inactive"}</span></td>
                   <td>{user.username === "admin" ? <span className="protected-label">Protected</span> : <button className="delete-btn" onClick={() => void handleDeleteUser(user.username)}>Delete</button>}</td>
                 </tr>)}</tbody>

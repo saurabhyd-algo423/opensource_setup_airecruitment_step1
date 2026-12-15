@@ -228,15 +228,15 @@ const Resumes: React.FC = () => {
 
 
   const filteredFilterJds = jds.filter((jd) =>
-    jd.filename.toLowerCase().includes(filterSearch.toLowerCase())
+    (jd.filename || "").toLowerCase().includes(filterSearch.toLowerCase())
   );
 
   const filteredJds = jds.filter((jd) =>
-    jd.filename.toLowerCase().includes(jdSearch.toLowerCase())
+    (jd.filename || "").toLowerCase().includes(jdSearch.toLowerCase())
   );
   /* ---------------- FILTER + PAGINATION ---------------- */
   const filteredResumes = resumes.filter((resume) =>
-    resume.name.toLowerCase().includes(search.toLowerCase())
+    (resume.name || "").toLowerCase().includes(search.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredResumes.length / itemsPerPage);

@@ -188,8 +188,8 @@ const ScheduledInterviews: React.FC = () => {
       return false;
     }
     return (
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.location.toLowerCase().includes(search.toLowerCase())
+      (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.location || "").toLowerCase().includes(search.toLowerCase())
     );
   });
 
